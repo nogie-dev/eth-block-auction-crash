@@ -340,3 +340,22 @@ HEAD는 본문을 받지 않아 행 수와 SHA-256이 적용되지 않는다. �
 | 파일 | 요청 | 수집 시각 (UTC) | 행 수 | SHA-256 | 비고 |
 |---|---|---|---:|---|---|
 | pyarrow-21.0.0-cp39-cp39-macosx_12_0_x86_64.whl | `GET https://files.pythonhosted.org/packages/1f/c2/7a860931420d73985e2f340f06516b21740c15b28d24a0e99a900bb27d2b/pyarrow-21.0.0-cp39-cp39-macosx_12_0_x86_64.whl` | 2026-12-14T16:33:57Z | 해당 없음 | `203003786c9fd253ebcafa44b03c06983c9c8d06c3145e37f1b76a1f317aeae1` | HTTP 200, 32676896 B, venv wheel |
+
+## G2 Xatu
+
+`data/raw/xatu/` 아래의 상대 경로다. UTC 시각은 수신 완료 기준이고 SHA-256은 응답 본문의 원본 바이트 기준이다. 일별 파일은 Parquet 메타데이터의 전체 행 수를 센다. 부분 요청은 Range와 조각별 용도를 별도로 표시한다. HEAD는 본문이 없어 [G2 보고서](../reports/g2-coverage.md)에 기록한다.
+
+| 파일 | 요청 | 수집 시각 (UTC) | 행 수 | SHA-256 | 상태·크기·검사 |
+|---|---|---|---:|---|---|
+| `canonical_beacon_block/2026-11-06.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_block/2026/11/6.parquet` | 2026-12-14T16:35:06Z | 7175 | `c3a21a3fa357aba5f02d502349c42bce8075f8a9bc2eccd55ef060ed3cb4d508` | HTTP 200, 1925964 B, 56열 |
+| `mev_relay_proposer_payload_delivered/2026-11-06.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_proposer_payload_delivered/2026/11/6.parquet` | 2026-12-14T16:35:14Z | 55168 | `7d2d47c32da72ce881c353f36029d27159fba102fe9485398e74303f22a85fa4` | HTTP 200, 1544519 B, 37열 |
+| `canonical_beacon_block/2026-11-13.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_block/2026/11/13.parquet` | 2026-12-14T16:35:14Z | 7183 | `45d8002d70421be1c9d12e350f942a75621c0323f2ac5646edbfd1b2e94260c3` | HTTP 200, 1925523 B, 56열 |
+| `mev_relay_proposer_payload_delivered/2026-11-13.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_proposer_payload_delivered/2026/11/13.parquet` | 2026-12-14T16:35:15Z | 56641 | `4aae5ca403e6c4836ee6807ec878ab34def7c7758bee682885a24dde74e22d3f` | HTTP 200, 1604050 B, 37열 |
+| `canonical_beacon_block/2026-11-20.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_block/2026/11/20.parquet` | 2026-12-14T16:35:16Z | 7172 | `8355016f45dbc16146258647e508b4b065b47c278d462e1cc16d49965fbcf8b0` | HTTP 200, 1924085 B, 56열 |
+| `mev_relay_proposer_payload_delivered/2026-11-20.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_proposer_payload_delivered/2026/11/20.parquet` | 2026-12-14T16:35:17Z | 60790 | `edbd530b88179d79ad216ec1a8d252e131448a6fa12531a6b927dd48d180ab02` | HTTP 200, 1591331 B, 37열 |
+| `canonical_beacon_block/2026-11-27.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_block/2026/11/27.parquet` | 2026-12-14T16:35:18Z | 7176 | `c537a250cc57cf0cd9bc7ce5a0f2eba70e6a6ec540f937638f1e1b33ff5ec9ff` | HTTP 200, 1924408 B, 56열 |
+| `mev_relay_proposer_payload_delivered/2026-11-27.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_proposer_payload_delivered/2026/11/27.parquet` | 2026-12-14T16:35:19Z | 58932 | `f98564786d8b94059e003c6b7d6b65b7fc366175267f4cc5ce1c46c0345e7e4f` | HTTP 200, 1565104 B, 37열 |
+| `headers/15598742.json` | `GET https://ethereum-beacon-api.publicnode.com/eth/v1/beacon/headers/15598742` | 2026-12-14T16:36:59Z | 1 | `5e012932a495368b08a8e5c19c5f5260db574753639579836acd2807c32dbbef` | HTTP 200, 671 B, finalized, canonical, root 일치 |
+| `headers/15649142.json` | `GET https://ethereum-beacon-api.publicnode.com/eth/v1/beacon/headers/15649142` | 2026-12-14T16:36:59Z | 1 | `851475b7008761fcb1522709c2c18ede2fba078a21f39bf424b7a756c62156a4` | HTTP 200, 672 B, finalized, canonical, root 일치 |
+| `headers/15699542.json` | `GET https://ethereum-beacon-api.publicnode.com/eth/v1/beacon/headers/15699542` | 2026-12-14T16:37:00Z | 1 | `606c819dd6592c5ee0c2cc0e09f86fb70e8ab57658f978f583364d5c6be0123c` | HTTP 200, 672 B, finalized, canonical, root 일치 |
+| `headers/15749942.json` | `GET https://ethereum-beacon-api.publicnode.com/eth/v1/beacon/headers/15749942` | 2026-12-14T16:37:01Z | 1 | `ec14b38d702c30c01311989a29e184dc499607b54c3e94cae0079ae20098204e` | HTTP 200, 672 B, finalized, canonical, root 일치 |
