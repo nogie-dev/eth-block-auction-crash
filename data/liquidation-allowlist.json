@@ -5,14 +5,14 @@
  "frozen": {
   "date_utc": "2026-12-14",
   "anchor_utc": "2026-12-04T22:48:49Z",
-  "statement": "Frozen before any execution-layer log of the event window or its control windows was collected. Entries must not be added or removed on the basis of event data.",
+  "statement": "Frozen before any execution-layer log of the event window or its control windows was collected. Entries must not be added or removed on the basis of event data. The 2026-12-15 scope decision changed set membership of already verified entries only.",
   "decisions": "docs/decisions.md Q1, E3",
   "report": "reports/g2-allowlist.md"
  },
  "matching_rule": "A log matches when log.address equals an allowlisted address (case-insensitive) AND topic0 equals the topic0 of one of that entry's events. Tags are per transaction hash. Layer L1 = liquidation execution, L2 = purchase of liquidation collateral, A = asset tag only.",
  "definitions": {
   "narrow": "Same as the 2025-10-10 prior analysis: transactions with at least one L1 log from entries whose sets include \"narrow\" (Aave V3 Core LiquidationCall; Comet USDC and USDT AbsorbDebt). The prior analysis counted BuyCollateral on the same two Comets separately; that is the narrow L2.",
-  "broad": "Transactions with at least one L1 log from entries or factory_sets whose sets include \"broad\". L2 is reported separately and never makes a transaction liquidation-related by itself."
+  "broad": "Transactions with at least one L1 log from entries or factory_sets whose sets include \"broad\". L2 is reported separately and never makes a transaction liquidation-related by itself. Includes Aave V4 and Aave V2 by the scope decision of 2026-12-15 02:24 KST (extends the wording of Q1)."
  },
  "events": {
   "aave_v3_liquidation_call": {
@@ -2537,6 +2537,935 @@
    },
    "verified_date_utc": "2026-12-14",
    "chainlog_key": "LOCKSTAKE_CLIP"
+  },
+  {
+   "id": "aave_v4_ethereum_bluechip_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_BLUECHIP_SPOKE",
+   "address": "0x973a023A77420ba610f06b3858aD991Df6d85A08",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x973a023A77420ba610f06b3858aD991Df6d85A08",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x7a603B734EA48CD02ef38671b6CD3e06573f7450",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_ethena_correlated_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_ETHENA_CORRELATED_SPOKE",
+   "address": "0x58131E79531caB1d52301228d1f7b842F26B9649",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x58131E79531caB1d52301228d1f7b842F26B9649",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x0dA228131d6a8c685c94d6b73440d6E21a7e7340",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_ethena_ecosystem_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_ETHENA_ECOSYSTEM_SPOKE",
+   "address": "0xba1B3D55D249692b669A164024A838309B7508AF",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba1B3D55D249692b669A164024A838309B7508AF",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x9711eaA68eB932faacf1555536BfEf3Eee4BdfFA",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_forex_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_FOREX_SPOKE",
+   "address": "0xD8B93635b8C6d0fF98CbE90b5988E3F2d1Cd9da1",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xD8B93635b8C6d0fF98CbE90b5988E3F2d1Cd9da1",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x20dF646124bE8B2067d0EdE32Caf143DF851573F",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_gold_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_GOLD_SPOKE",
+   "address": "0x65407b940966954b23dfA3caA5C0702bB42984DC",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x65407b940966954b23dfA3caA5C0702bB42984DC",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x70ed94A65Df287Dc54184963d7A9EdC83Dd34223",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_lombard_btc_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_LOMBARD_BTC_SPOKE",
+   "address": "0x7EC68b5695e803e98a21a9A05d744F28b0a7753D",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7EC68b5695e803e98a21a9A05d744F28b0a7753D",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xd315ae3d19D8F9701Ba15574339ba192bAAc33C3",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_main_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_MAIN_SPOKE",
+   "address": "0x94e7A5dCbE816e498b89aB752661904E2F56c485",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x94e7A5dCbE816e498b89aB752661904E2F56c485",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xABd0E26FE17BDe4F1f1187Ed8aA80C274E03D8b5",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_paxg_gold_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_PAXG_GOLD_SPOKE",
+   "address": "0xAD75cE6354f87F3135cE10621d385d8D1e2562C2",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xAD75cE6354f87F3135cE10621d385d8D1e2562C2",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x1211D406FfF1446CCE8D2C167623764c5c2Db6e4",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_usdg_pendle_spoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_USDG_PENDLE_SPOKE",
+   "address": "0x956d8e0A89cfa3744428C4641b5a53B56167a7f9",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x956d8e0A89cfa3744428C4641b5a53B56167a7f9",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xf5c2dEeE8ccB3341449aA020E23FB34A22e7D989",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_etherfi_espoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_ETHERFI_ESPOKE",
+   "address": "0xbF10BDfE177dE0336aFD7fcCF80A904E15386219",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbF10BDfE177dE0336aFD7fcCF80A904E15386219",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x9DE5a0A5c61A1891946aAf28b0B332dDad2a975D",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_kelp_espoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_KELP_ESPOKE",
+   "address": "0x3131FE68C4722e726fe6B2819ED68e514395B9a4",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3131FE68C4722e726fe6B2819ED68e514395B9a4",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xcf07444e37d4f53E3D94f95D62315C8f5E8a369d",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_lido_espoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_LIDO_ESPOKE",
+   "address": "0xe1900480ac69f0B296841Cd01cC37546d92F35Cd",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe1900480ac69f0B296841Cd01cC37546d92F35Cd",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xF5B962FeE67fB810BCdFDc2a39BecAD4Fb1b687A",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_paxg_paxos_espoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_PAXG_PAXOS_ESPOKE",
+   "address": "0x115aF1C2db26cD8ECa3f29055E4E424AF4edF616",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x115aF1C2db26cD8ECa3f29055E4E424AF4edF616",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x3E2A7AA92D5849D3FAd6Def1D11c379c7218223d",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereum_usdg_maple_espoke",
+   "protocol": "Aave V4",
+   "market": "Ethereum_USDG_MAPLE_ESPOKE",
+   "address": "0x774b9655413c34809c1f1b16b654465A89EBE989",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 57782,
+     "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x774b9655413c34809c1f1b16b654465A89EBE989",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x45AA74FE29E62f4Da87B188e32435F94A7f37B79",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereumsentoracurated_rlusd_yield_spoke",
+   "protocol": "Aave V4",
+   "market": "EthereumSentoraCurated_RLUSD_YIELD_SPOKE",
+   "address": "0x9EbF0C19BF7dFE859820Cc09E846114b53814e52",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4EthereumSentoraCurated.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 14128,
+     "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9EbF0C19BF7dFE859820Cc09E846114b53814e52",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xA95178B8E119Eaed1ea34671891e0491FA711418",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereumsentoracurated_ousd_yield_spoke",
+   "protocol": "Aave V4",
+   "market": "EthereumSentoraCurated_OUSD_YIELD_SPOKE",
+   "address": "0xbb97b61Ad6747D337E5805F2d159d275BB1f0828",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4EthereumSentoraCurated.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 14128,
+     "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbb97b61Ad6747D337E5805F2d159d275BB1f0828",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0xA6A479dFA1431fF3dc14dEc07821164aaC16b5cb",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v4_ethereumsentoracurated_bluechip_spoke",
+   "protocol": "Aave V4",
+   "market": "EthereumSentoraCurated_BLUECHIP_SPOKE",
+   "address": "0xA37e7cdC557f3C7f745FB3F337b6439979662c46",
+   "events": [
+    "aave_v4_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV4EthereumSentoraCurated.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
+     "fetched_utc": "2026-12-14T16:34:02Z",
+     "bytes": 14128,
+     "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev4_ISpoke.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
+     "fetched_utc": "2026-12-14T16:34:37Z",
+     "bytes": 38717,
+     "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
+    },
+    {
+     "file": "aavev4_IHubBase.sol",
+     "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
+     "fetched_utc": "2026-12-14T16:35:09Z",
+     "bytes": 17133,
+     "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xA37e7cdC557f3C7f745FB3F337b6439979662c46",
+    "contract_name": "TransparentUpgradeableProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x7B0fc7aEc23f86375F0d386512801810D919fFB6",
+      "name": "SpokeInstance"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
+  },
+  {
+   "id": "aave_v2_main",
+   "protocol": "Aave V2",
+   "market": "Ethereum main market",
+   "address": "0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9",
+   "events": [
+    "aave_v3_liquidation_call"
+   ],
+   "sets": [
+    "broad"
+   ],
+   "address_source": [
+    {
+     "file": "AaveV2Ethereum.sol",
+     "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV2Ethereum.sol",
+     "fetched_utc": "2026-12-14T16:33:22Z",
+     "bytes": 37839,
+     "sha256": "472d54fc767440e88fe507fe6b1996566826357fcbe0a3fc4e49543bbfda1269"
+    }
+   ],
+   "event_source": [
+    {
+     "file": "aavev2_ILendingPool.sol",
+     "url": "https://raw.githubusercontent.com/aave/protocol-v2/master/contracts/interfaces/ILendingPool.sol",
+     "fetched_utc": "2026-12-14T16:33:49Z",
+     "bytes": 17358,
+     "sha256": "37c69077c0ca06d708395260ad6f45317e12d54aade2ae97b9b0b11266d6ab74"
+    }
+   ],
+   "onchain_check": {
+    "method": "Blockscout verified ABI of the contract and its implementation contains this event",
+    "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9",
+    "contract_name": "InitializableImmutableAdminUpgradeabilityProxy",
+    "proxy_type": "eip1967",
+    "implementations": [
+     {
+      "address": "0x02D84abD89Ee9DB409572f19B6e1596c301F3c81",
+      "name": "LendingPool"
+     }
+    ],
+    "result": "pass"
+   },
+   "verified_date_utc": "2026-12-14",
+   "scope_decision": "2026-12-15T02:24+09:00 seo"
   }
  ],
  "factory_sets": [
@@ -3692,883 +4621,18 @@
   }
  ],
  "pending_scope_decision": {
-  "note": "Verified but outside the wording of Q1 and the G2 task. Not part of \"broad\" unless Muse/seo record a decision before execution-layer logs are collected. See report section 4.",
-  "entries": [
-   {
-    "id": "aave_v4_ethereum_bluechip_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_BLUECHIP_SPOKE",
-    "address": "0x973a023A77420ba610f06b3858aD991Df6d85A08",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x973a023A77420ba610f06b3858aD991Df6d85A08",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x7a603B734EA48CD02ef38671b6CD3e06573f7450",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_ethena_correlated_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_ETHENA_CORRELATED_SPOKE",
-    "address": "0x58131E79531caB1d52301228d1f7b842F26B9649",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x58131E79531caB1d52301228d1f7b842F26B9649",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x0dA228131d6a8c685c94d6b73440d6E21a7e7340",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_ethena_ecosystem_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_ETHENA_ECOSYSTEM_SPOKE",
-    "address": "0xba1B3D55D249692b669A164024A838309B7508AF",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba1B3D55D249692b669A164024A838309B7508AF",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x9711eaA68eB932faacf1555536BfEf3Eee4BdfFA",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_forex_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_FOREX_SPOKE",
-    "address": "0xD8B93635b8C6d0fF98CbE90b5988E3F2d1Cd9da1",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xD8B93635b8C6d0fF98CbE90b5988E3F2d1Cd9da1",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x20dF646124bE8B2067d0EdE32Caf143DF851573F",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_gold_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_GOLD_SPOKE",
-    "address": "0x65407b940966954b23dfA3caA5C0702bB42984DC",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x65407b940966954b23dfA3caA5C0702bB42984DC",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x70ed94A65Df287Dc54184963d7A9EdC83Dd34223",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_lombard_btc_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_LOMBARD_BTC_SPOKE",
-    "address": "0x7EC68b5695e803e98a21a9A05d744F28b0a7753D",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7EC68b5695e803e98a21a9A05d744F28b0a7753D",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xd315ae3d19D8F9701Ba15574339ba192bAAc33C3",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_main_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_MAIN_SPOKE",
-    "address": "0x94e7A5dCbE816e498b89aB752661904E2F56c485",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x94e7A5dCbE816e498b89aB752661904E2F56c485",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xABd0E26FE17BDe4F1f1187Ed8aA80C274E03D8b5",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_paxg_gold_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_PAXG_GOLD_SPOKE",
-    "address": "0xAD75cE6354f87F3135cE10621d385d8D1e2562C2",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xAD75cE6354f87F3135cE10621d385d8D1e2562C2",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x1211D406FfF1446CCE8D2C167623764c5c2Db6e4",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_usdg_pendle_spoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_USDG_PENDLE_SPOKE",
-    "address": "0x956d8e0A89cfa3744428C4641b5a53B56167a7f9",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x956d8e0A89cfa3744428C4641b5a53B56167a7f9",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xf5c2dEeE8ccB3341449aA020E23FB34A22e7D989",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_etherfi_espoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_ETHERFI_ESPOKE",
-    "address": "0xbF10BDfE177dE0336aFD7fcCF80A904E15386219",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbF10BDfE177dE0336aFD7fcCF80A904E15386219",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x9DE5a0A5c61A1891946aAf28b0B332dDad2a975D",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_kelp_espoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_KELP_ESPOKE",
-    "address": "0x3131FE68C4722e726fe6B2819ED68e514395B9a4",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3131FE68C4722e726fe6B2819ED68e514395B9a4",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xcf07444e37d4f53E3D94f95D62315C8f5E8a369d",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_lido_espoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_LIDO_ESPOKE",
-    "address": "0xe1900480ac69f0B296841Cd01cC37546d92F35Cd",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe1900480ac69f0B296841Cd01cC37546d92F35Cd",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xF5B962FeE67fB810BCdFDc2a39BecAD4Fb1b687A",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_paxg_paxos_espoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_PAXG_PAXOS_ESPOKE",
-    "address": "0x115aF1C2db26cD8ECa3f29055E4E424AF4edF616",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x115aF1C2db26cD8ECa3f29055E4E424AF4edF616",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x3E2A7AA92D5849D3FAd6Def1D11c379c7218223d",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereum_usdg_maple_espoke",
-    "protocol": "Aave V4",
-    "market": "Ethereum_USDG_MAPLE_ESPOKE",
-    "address": "0x774b9655413c34809c1f1b16b654465A89EBE989",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 57782,
-      "sha256": "71cabc7e80875036487effcca32f083b02eb11b3fe3283d9cec7749fdbe8ea76"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x774b9655413c34809c1f1b16b654465A89EBE989",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x45AA74FE29E62f4Da87B188e32435F94A7f37B79",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereumsentoracurated_rlusd_yield_spoke",
-    "protocol": "Aave V4",
-    "market": "EthereumSentoraCurated_RLUSD_YIELD_SPOKE",
-    "address": "0x9EbF0C19BF7dFE859820Cc09E846114b53814e52",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4EthereumSentoraCurated.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 14128,
-      "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9EbF0C19BF7dFE859820Cc09E846114b53814e52",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xA95178B8E119Eaed1ea34671891e0491FA711418",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereumsentoracurated_ousd_yield_spoke",
-    "protocol": "Aave V4",
-    "market": "EthereumSentoraCurated_OUSD_YIELD_SPOKE",
-    "address": "0xbb97b61Ad6747D337E5805F2d159d275BB1f0828",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4EthereumSentoraCurated.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 14128,
-      "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbb97b61Ad6747D337E5805F2d159d275BB1f0828",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0xA6A479dFA1431fF3dc14dEc07821164aaC16b5cb",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v4_ethereumsentoracurated_bluechip_spoke",
-    "protocol": "Aave V4",
-    "market": "EthereumSentoraCurated_BLUECHIP_SPOKE",
-    "address": "0xA37e7cdC557f3C7f745FB3F337b6439979662c46",
-    "events": [
-     "aave_v4_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV4EthereumSentoraCurated.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV4EthereumSentoraCurated.sol",
-      "fetched_utc": "2026-12-14T16:34:02Z",
-      "bytes": 14128,
-      "sha256": "4201c99ce1d211fa8de946b29664dc1f1485b96d3e756400a3f627821773e01c"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev4_ISpoke.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/spoke/interfaces/ISpoke.sol",
-      "fetched_utc": "2026-12-14T16:34:37Z",
-      "bytes": 38717,
-      "sha256": "c5ad0f57edfa767a2308ebbc6c1498b6e06edbf866b37a9b947bac9d3ab29118"
-     },
-     {
-      "file": "aavev4_IHubBase.sol",
-      "url": "https://raw.githubusercontent.com/aave/aave-v4/main/src/hub/interfaces/IHubBase.sol",
-      "fetched_utc": "2026-12-14T16:35:09Z",
-      "bytes": 17133,
-      "sha256": "0fe4842c6956a16638b910e6719519bc000cd6eae1c56b6297b20337e1f531d9"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xA37e7cdC557f3C7f745FB3F337b6439979662c46",
-     "contract_name": "TransparentUpgradeableProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x7B0fc7aEc23f86375F0d386512801810D919fFB6",
-       "name": "SpokeInstance"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   },
-   {
-    "id": "aave_v2_main",
-    "protocol": "Aave V2",
-    "market": "Ethereum main market",
-    "address": "0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9",
-    "events": [
-     "aave_v3_liquidation_call"
-    ],
-    "sets": [],
-    "address_source": [
-     {
-      "file": "AaveV2Ethereum.sol",
-      "url": "https://raw.githubusercontent.com/bgd-labs/aave-address-book/main/src/AaveV2Ethereum.sol",
-      "fetched_utc": "2026-12-14T16:33:22Z",
-      "bytes": 37839,
-      "sha256": "472d54fc767440e88fe507fe6b1996566826357fcbe0a3fc4e49543bbfda1269"
-     }
-    ],
-    "event_source": [
-     {
-      "file": "aavev2_ILendingPool.sol",
-      "url": "https://raw.githubusercontent.com/aave/protocol-v2/master/contracts/interfaces/ILendingPool.sol",
-      "fetched_utc": "2026-12-14T16:33:49Z",
-      "bytes": 17358,
-      "sha256": "37c69077c0ca06d708395260ad6f45317e12d54aade2ae97b9b0b11266d6ab74"
-     }
-    ],
-    "onchain_check": {
-     "method": "Blockscout verified ABI of the contract and its implementation contains this event",
-     "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9",
-     "contract_name": "InitializableImmutableAdminUpgradeabilityProxy",
-     "proxy_type": "eip1967",
-     "implementations": [
-      {
-       "address": "0x02D84abD89Ee9DB409572f19B6e1596c301F3c81",
-       "name": "LendingPool"
-      }
-     ],
-     "result": "pass"
-    },
-    "verified_date_utc": "2026-12-14"
-   }
-  ]
- }
+  "note": "Resolved. All 18 formerly pending entries (Aave V4 spokes 17, Aave V2 main market 1) were moved to entries with sets [\"broad\"].",
+  "entries": []
+ },
+ "scope_decisions": [
+  {
+   "decided_kst": "2026-12-15T02:24+09:00",
+   "decided_utc": "2026-12-14T17:24Z",
+   "decided_by": "seo",
+   "relayed_by": "Muse task file g2-fable-task2",
+   "decision": "Include Aave V4 (17 spokes) and Aave V2 main market in the broad definition.",
+   "basis": "Excluding them would classify their liquidations as non-liquidation payments; both were already verified on 2026-12-14 with no change to addresses or events. See reports/g2-allowlist.md section 4.",
+   "event_window_logs_consulted": false
+  }
+ ]
 }
