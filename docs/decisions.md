@@ -26,5 +26,5 @@
 
 ## 미결 (seo 결정 필요)
 
-- GitHub 레포 공개/비공개와 생성 방법 (현재 어느 머신에도 gh 인증 없음).
+- GitHub 공개 레포: https://github.com/nogie-dev/eth-block-auction-crash (2026-12-14 생성, seo 결정). push는 Muse VM의 gh 인증으로 수행; 홈서버는 fetch 전용 원격.
 - agy 로그인 (Neon 단계 전제). Mac Herdr `agy-login` 탭 대기 중.

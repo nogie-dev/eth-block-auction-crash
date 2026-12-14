@@ -1,6 +1,6 @@
 # 시장이 급락하면 이더리움 블록 경매는 어떻게 달라질까?
 
-Decipher Medium 기고용 연구 레포. mac-homeserver `~/Desktop/workspace/eth-block-auction-crash`에서 작업한다.
+Decipher Medium 기고용 연구 레포. 작업은 mac-homeserver에서 하고, 검증된 커밋을 이 공개 레포에 push한다.
 
 - 연구계획 초안: `docs/시장급락과-이더리움-블록경매-연구계획.md`
 - 작업 brief: `docs/brief.md`
