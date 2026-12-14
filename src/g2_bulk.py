@@ -1,15 +1,28 @@
 """Stream large Xatu Parquet inputs to local disk and record the response bodies."""
 import argparse
 import hashlib
+import json
 import subprocess
+from collections import Counter, defaultdict
+from datetime import date
 
-from src.g2_xatu import CONTROLS, LOG, RAW, daily_rows, partition, utc
+from src.g2_xatu import (CONTROLS, DAYS, DELIVERED, EVENT, EXECUTION, LOG, RAW, daily_rows,
+                         execution_url, partition, utc)
 
 BIDS = "mev_relay_bid_trace"
+REFERENCE = date(2025, 10, 10)
+FIXTURE = RAW / "regression" / f"{DELIVERED}-{REFERENCE}.parquet"
 
 
 def bid_path(day):
     return RAW / BIDS / f"{day}.parquet"
+
+
+def execution_files():
+    from src.g2_execution import chunks
+    for chunk in sorted(chunks()):
+        for table in EXECUTION:
+            yield execution_url(table, chunk), RAW / table / f"{chunk}.parquet"
 
 
 def sha256(path):
@@ -59,12 +72,69 @@ def collect(url, path):
         print(stamp, name, rows, size, digest, note, flush=True)
 
 
+def audit_files():
+    """Verify entire files but inspect execution tables only via Parquet metadata."""
+    import pyarrow.parquet as pq
+    from src.g2_execution import HEAD_LOG, footer
+    heads = json.loads(HEAD_LOG.read_text())
+    totals, sizes, files = Counter(), Counter(), Counter()
+    schemas = defaultdict(list)
+    inputs = [(partition(BIDS, day), bid_path(day)) for day in DAYS]
+    inputs += list(execution_files())
+    for url, path in inputs:
+        table = path.parent.name
+        meta = pq.read_metadata(path)
+        rows = verify(path, url)
+        if rows != sum(meta.row_group(i).num_rows for i in range(meta.num_row_groups)):
+            raise ValueError(f"{path}: inconsistent row counts")
+        size = path.stat().st_size
+        if table in EXECUTION and size != heads[url]["size"]:
+            raise ValueError(f"{path}: file size differs from HEAD")
+        schema = meta.schema.to_arrow_schema()
+        if not any(schema.equals(old) for old in schemas[table]):
+            schemas[table].append(schema)
+        files[table] += 1
+        totals[table] += rows
+        sizes[table] += size
+        print(table, path.stem, rows, size, len(schema), "fields", flush=True)
+    for table, variants in schemas.items():
+        print(table, "files", files[table], "rows", totals[table], "bytes", sizes[table],
+              "schema variants", len(variants))
+        if table == BIDS:
+            from src.g2_bids import MATCH_FIELDS
+            from src.g2_bid_qa import EXTRA
+            for current in variants:
+                if any(current.field(k) != variants[0].field(k) for k in MATCH_FIELDS + EXTRA):
+                    raise ValueError("bid QA fields changed across input files")
+                print("bid schema delta", sorted(set(current.names) ^ set(variants[0].names)))
+        if table in EXECUTION:
+            sample, = (RAW / "sample" / table).glob("*.footer")
+            original = footer(sample).schema.to_arrow_schema()
+            for current in variants:
+                delta = set(current.names) ^ set(original.names)
+                changed = [name for name in current.names if name in original.names
+                           and current.field(name) != original.field(name)]
+                print(table, "sample schema equal", current.equals(original),
+                      "name delta", sorted(delta), "changed", changed)
+    print("execution files", sum(files[t] for t in EXECUTION),
+          "bytes", sum(sizes[t] for t in EXECUTION))
+    print("reference rows", verify(FIXTURE, partition(DELIVERED, REFERENCE)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scope", choices=["controls"])
-    parser.parse_args()
-    for day in CONTROLS:
-        collect(partition(BIDS, day), bid_path(day))
+    parser.add_argument("scope", choices=["controls", "event", "execution", "reference", "verify"])
+    args = parser.parse_args()
+    if args.scope == "verify":
+        audit_files()
+    elif args.scope == "execution":
+        for url, path in execution_files():
+            collect(url, path)
+    elif args.scope == "reference":
+        collect(partition(DELIVERED, REFERENCE), FIXTURE)
+    else:
+        for day in CONTROLS if args.scope == "controls" else (EVENT,):
+            collect(partition(BIDS, day), bid_path(day))
 
 
 if __name__ == "__main__":

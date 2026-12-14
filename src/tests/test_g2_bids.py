@@ -51,3 +51,30 @@ class BidTests(unittest.TestCase):
                 patch("builtins.print"):
             rank()
         self.assertEqual([c.args for c in read.call_args_list], [(d,) for d in CONTROLS])
+
+    def test_bid_identity_collection_time_and_units(self):
+        import pyarrow as pa
+        from src.g2_bid_qa import audit, wei
+        raw = (10**18).to_bytes(32, "little")
+        self.assertEqual(wei(raw), 10**18)
+        self.assertNotEqual(wei(raw[::-1]), 10**18)
+        with self.assertRaises(ValueError):
+            wei(raw[:-1])
+        start = seconds(12) * 1000
+        values = [raw, raw, raw, raw, (2 * 10**18).to_bytes(32, "little")]
+        b = batch([self.hit] * 5)
+        for field, arr in [
+            ("builder_pubkey", pa.array([b"k", b"k", b"k", b"q", b"k"])),
+            ("value", pa.array(values, type=pa.binary(32))),
+            ("timestamp_ms", pa.array([start + n for n in (123, 123, 124, 123, 123)])),
+            ("timestamp", pa.array([seconds(12)]*5)),
+            ("event_date_time", pa.array([start + n for n in range(5)], type=pa.timestamp("ms", tz="UTC"))),
+        ]:
+            b = b.append_column(field, arr)
+        delivered = [dict(slot=12, relay_name=b"A", block_hash=h(12), value=raw)]
+        counts, hits = audit(self.blocks, self.grid, [b, b.slice(0, 1)], delivered)
+        self.assertEqual((counts["unique"], counts["duplicates"]), (4, 2))
+        self.assertEqual((counts["subsecond"], counts["fetch_differs"]), (6, 6))
+        self.assertEqual((counts["wrong_second"], counts["ms_nonpositive"]), (0, 0))
+        self.assertEqual((counts["multiple_times"], hits["A"]), (1, 1))
+        self.assertEqual((counts["amount_match"], counts["amount_conflict"], counts["big_matches"]), (1, 1, 0))

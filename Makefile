@@ -22,3 +22,10 @@ g2-verify:
 	.venv/bin/python -m src.g2_coverage
 	.venv/bin/python -m src.g2_execution
 	.venv/bin/python -m src.g2_audit
+
+# Q3 replication and QA on the frozen local files. No downloads.
+.PHONY: g2-bids-verify
+g2-bids-verify:
+	.venv/bin/python -m src.g2_bulk verify
+	.venv/bin/python -m src.g2_bids
+	.venv/bin/python -m src.g2_bid_qa
