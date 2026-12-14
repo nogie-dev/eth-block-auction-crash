@@ -1,8 +1,9 @@
 """Synthetic G2 checks. No network or Parquet installation required."""
+import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from src.g2_coverage import EP, PAYLOAD, canonical, deliveries, seconds, select_control_relay, slots
+from src.g2_coverage import EP, PAYLOAD, canonical, check_header, deliveries, seconds, select_control_relay, slots
 from src.g2_xatu import (ANCHOR, CONTROLS, DAILY, DAYS, EVENT, RAW, download, execution_url,
                          partition)
 
@@ -49,7 +50,21 @@ class G2Tests(unittest.TestCase):
         self.assertEqual(hits, {"A": {2}, "B": {2}})
         self.assertEqual(counts, dict(raw=6, duplicates=1, unique=5, unmatched=2, union=1))
         with self.assertRaisesRegex(ValueError, "block number"):
-            deliveries(range(2, 4), {2: b}, [dict(d, block_number=15)])
+            deliveries(range(2, 4), {2: b}, [d, dict(d, block_number=15)])
+
+    def test_header_requires_final_canonical_match(self):
+        b = block(2, 14)
+        data = dict(root=b["block_root"].decode(), canonical=True,
+                    header={"message": dict(slot="2", parent_root=b["parent_root"].decode())})
+        result = dict(finalized=True, execution_optimistic=False, data=data)
+        path = Mock()
+        path.read_bytes.return_value = json.dumps(result).encode()
+        self.assertEqual(check_header(path, b)[0], 1)
+        for bad in (dict(result, finalized=False), dict(result, execution_optimistic=True),
+                    dict(result, data=dict(data, canonical=False)), dict(result, data=dict(data, root="other"))):
+            path.read_bytes.return_value = json.dumps(bad).encode()
+            with self.assertRaises(ValueError):
+                check_header(path, b)
 
     def test_controls_only_and_ties(self):
         stats = {day: (2, {"A": {1}, "B": {1}}) for day in CONTROLS}

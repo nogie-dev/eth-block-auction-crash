@@ -24,7 +24,35 @@
 | Agnostic Gnosis | 8/596 (1.34%) | 14/600 (2.33%) | 9/600 (1.50%) | 1/597 (0.17%) | 32/2393 (1.34%) |
 | EthGas | 5/596 (0.84%) | 0/600 (0.00%) | 4/600 (0.67%) | 4/597 (0.67%) | 13/2393 (0.54%) |
 
-선정 전 `.venv/bin/python -m src.g2_xatu controls`, `.venv/bin/python -m src.g2_coverage --controls-only --fetch-headers` 순으로 수집·검증했다. `.venv/bin/python -m src.g2_coverage --controls-only`로 재확인했다. 비교군의 슬롯 2,400개를 담은 `data/raw/xatu/slots-controls.csv`를 원본과 대조했다. 빈 슬롯 7개 중 11월 27일 슬롯 `15749909`의 Ultra Sound 전달 기록은 정규 블록과 연결할 수 없어 제외했다. 사건일 파일이 로컬에 없는 상태에서 이 결과를 커밋했다.
+선정 전 `.venv/bin/python -m src.g2_xatu controls`, `.venv/bin/python -m src.g2_coverage --controls-only --fetch-headers` 순으로 수집·검증했다. `.venv/bin/python -m src.g2_coverage --controls-only`로 재확인했다. 비교군의 슬롯 2,400개를 담은 `data/raw/xatu/slots-controls.csv`를 원본과 대조했다. 빈 슬롯 7개 중 11월 27일 슬롯 `15749909`의 Ultra Sound 전달 기록은 정규 블록과 연결할 수 없어 제외했다. 선정 커밋 `02ffe04`는 UTC 2026-12-14 16:38:04에 완료했고 사건일 파일 수집 완료 시각은 각각 16:38:05, 16:38:07이었다.
+
+## 사건일과 비교일 슬롯 QA
+
+**관측 결과** · 슬롯 3,000개 중 정규 블록은 2,992개, 빈 슬롯은 8개다. 같은 슬롯의 정규 행 중복, `block_root` 충돌, 비콘·실행 부모 연결 단절, 필수 실행 페이로드 결측은 모두 0건이다. 첫 슬롯은 매일 UTC 21:48:59, 마지막 슬롯은 23:48:47에 시작했다. 아래 슬롯·실행 블록 번호 범위는 양 끝을 포함한다.
+
+| 날짜 (UTC) | 슬롯 번호 | 정규 블록 / 슬롯 | 빈 슬롯 번호 | 실행 블록 번호 | 전달 확인 블록 |
+|---|---|---:|---|---|---:|
+| 2026-11-06 | 15598143–15598742 | 596/600 | 15598154, 15598304, 15598497, 15598577 | 26358602–26359197 | 553 |
+| 2026-11-13 | 15648543–15649142 | 600/600 | 없음 | 26408837–26409436 | 563 |
+| 2026-11-20 | 15698943–15699542 | 600/600 | 없음 | 26459095–26459694 | 533 |
+| 2026-11-27 | 15749343–15749942 | 597/600 | 15749748, 15749833, 15749909 | 26509341–26509937 | 548 |
+| **2026-12-04 사건** | **15799743–15800342** | **599/600** | **15799890** | **26559586–26560184** | **576** |
+
+**확정 여부** · [Xatu 정규 테이블](https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_beacon_.md#canonical_beacon_block)은 확정 체인에서 유도되며 실측 파일에는 `finalized` 열이 없다. 각 구간의 마지막 정규 슬롯을 [Beacon 헤더 API](https://github.com/ethereum/beacon-APIs/blob/master/apis/beacon/blocks/header.yaml)로 직접 확인했다. [PublicNode 응답 5개](../data/provenance.md#g2-xatu) 모두 `finalized=true`, `canonical=true`, `execution_optimistic=false`였고 슬롯·루트·부모 루트가 Xatu와 일치했다. 나머지 구간 내 블록의 확정 여부는 이 헤더까지의 부모 루트 연결로 검증했다. 구간 경계 밖의 직전·직후 정규 블록까지 비콘 부모 루트, 실행 부모 해시와 연속 블록 번호를 검사했다. 빈 슬롯 양쪽도 연결됐다.
+
+**실행 페이로드** · 모든 구간의 `block_version`은 `fulu`이고 `payload_present` 값은 전부 null이었다. 이 플래그만으로 결측을 판정하지 않았다. `execution_payload_` 접두사의 `block_hash`, `block_number`, `parent_hash`, `fee_recipient`, `base_fee_per_gas`, `gas_limit`, `gas_used`, `transactions_count`를 검사했다. 날짜별 필수 열은 동일했고 사건일 전달 파일에는 `meta_client_clock_drift`가 추가됐다. 원장의 Parquet 열 수는 중첩 필드를 펼친 말단 열 수다.
+
+**전달 기록** · 두 테이블에서 메인넷과 슬롯 시작 시각을 확인했다. 구간 내 전달 25,579행 중 `(relay_name, slot, block_hash, value)` 중복 18,838행을 빼고 6,741행을 남겼다. 슬롯과 해시가 맞으면 실행 블록 번호도 대조했다. 연결되지 않은 1행은 위 비교군의 빈 슬롯에 해당한다. 한 곳 이상에서 전달이 확인된 정규 블록은 2,773개이고, 나머지 219개는 전달 미관측으로 남겼다. 자체 빌드나 실제 지급 여부를 추론하지 않았다. `value`는 원본 바이트로 중복 제거에만 썼다.
+
+| 날짜 (UTC) | 전달 원본 행 | 중복 제거 행 수 | 남은 행 | 미연결 행 |
+|---|---:|---:|---:|---:|
+| 2026-11-06 | 5,409 | 4,033 | 1,376 | 0 |
+| 2026-11-13 | 5,251 | 3,916 | 1,335 | 0 |
+| 2026-11-20 | 5,020 | 3,735 | 1,285 | 0 |
+| 2026-11-27 | 5,325 | 3,968 | 1,357 | 1 |
+| 2026-12-04 | 4,574 | 3,186 | 1,388 | 0 |
+
+[수집기](../src/g2_xatu.py)로 받은 일별 파일은 `canonical_beacon_block` 5개(35,881행, 9,625,722 B)와 `mev_relay_proposer_payload_delivered` 5개(285,818행, 7,972,496 B)다. [응답별 원장](../data/provenance.md#g2-xatu)에 URL, 시각, 크기, 행 수와 SHA-256을 기록했다. 슬롯별 결과는 `data/raw/xatu/slots-all.csv`로 재생성된다. 빈 슬롯도 행으로 남는다.
 
 ## 재현 환경
 

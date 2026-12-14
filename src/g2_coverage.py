@@ -90,17 +90,18 @@ def deliveries(grid, blocks, records):
             continue
         counts["raw"] += 1
         name = text(row["relay_name"])
+        same_hash = s in blocks and row["block_hash"] == blocks[s][EP + "block_hash"]
+        if same_hash and row["block_number"] != blocks[s][EP + "block_number"]:
+            raise ValueError(f"{s}: delivered block number mismatch")
         key = (name, s, row["block_hash"], row["value"])
         if key in keys:
             counts["duplicates"] += 1
             continue
         keys.add(key)
         matched.setdefault(name, set())
-        if s not in blocks or row["block_hash"] != blocks[s][EP + "block_hash"]:
+        if not same_hash:
             counts["unmatched"] += 1
             continue
-        if row["block_number"] != blocks[s][EP + "block_number"]:
-            raise ValueError(f"{s}: delivered block number mismatch")
         matched[name].add(s)
     counts["unique"] = len(keys)
     counts["union"] = len(set().union(*matched.values()))
@@ -137,7 +138,9 @@ def grid_report(day, output, fetch_headers):
     path = RAW / "headers" / f"{last['slot']}.json"
     if fetch_headers and not path.exists():
         download(HEADERS + str(last["slot"]), path, lambda p: check_header(p, last))
-    final = check_header(path, last)[1] if path.exists() else "no independent header"
+    if not path.exists():
+        raise FileNotFoundError(f"{path}: use --fetch-headers for the finality check")
+    final = check_header(path, last)[1]
     print(day, grid, "canonical", len(blocks), "duplicates", dup,
           "root conflicts, missing payloads, chain gaps", 0, 0, 0,
           "empty", [s for s in grid if s not in blocks])
