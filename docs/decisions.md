@@ -28,3 +28,22 @@
 
 - GitHub 공개 레포: https://github.com/nogie-dev/eth-block-auction-crash (2026-12-14 생성, seo 결정). push는 Muse VM의 gh 인증으로 수행; 홈서버는 fetch 전용 원격.
 - agy 로그인 (Neon 단계 전제). Mac Herdr `agy-login` 탭 대기 중.
+
+## G0 제안 — Fable (2026-12-14, **미확정**, Muse 통합 대기)
+
+근거와 대안은 `reports/g0-fable-methodology.md`. 아래는 Q 항목에 대한 제안일 뿐 확정이 아니다.
+
+- Q1 제안. 거래 해시 단위, 주소 허용 목록의 이벤트로 태그. L1(청산 실행: Aave V3 LiquidationCall, Comet AbsorbDebt, Morpho·Euler·Maker의 청산 이벤트)과
+  L2(청산 담보 매입: Comet BuyCollateral 등)를 나눈다. "청산 관련 거래" = L1이 1개 이상인 거래. 선행과 같은 좁은 정의를 항상 병기.
+  지급액은 거래 단위로만 집계하고 청산 몫·스왑 몫으로 나누지 않는다. 토큰 입금은 진단 열로만. (Morpho·Euler·Maker 이벤트명은 ABI 확인 필요)
+- Q2 제안. P = Σ gas_used × (실효 가스 가격 − base fee). blob 수수료·base fee 제외. 직접 입금은 최상위 거래와 내부 호출의 성공한 ETH 이체.
+  지급액은 릴레이 `value`와 온체인 이체가 wei 단위로 일치할 때만 인정. 블록을 C1~C4로 분류하고 비율은 C1만 집계. 자체 빌드는 판정하지 않는다.
+  모든 정규 블록에 정의되는 블록 가치 V = 직접 입금 + P를 구간 비교의 주 지표로 추가.
+- Q3 제안. 같은 릴레이 안에서만 비교. 주 지표는 공개키 수와 1·2위 공개키 격차(채택 입찰 시각 기준), 선두 교체 횟수는 보조.
+  주 릴레이는 비교군 구간의 관측 범위로 사전 선정. 공개키 수를 빌더 수라고 쓰지 않는다.
+- Q4 제안. `canonical_beacon_block` + `mev_relay_proposer_payload_delivered`(slot, block_hash) + `mev_relay_bid_trace`(slot, parent_hash).
+  거래·내부 이체·이벤트는 Xatu `canonical_execution_transaction/_traces/_logs`를 주 자료로, Blockscout는 교차 검증용. 빈 슬롯은 표에 남기고 통계에서 제외.
+- Q5 제안. 짝짓기는 사전 규칙으로 고른 해부 사례 1쌍에만 쓴다(A = 집중 구간 최고 입찰 블록, B = L1 건수가 가장 가까운 블록).
+  순위상관은 L1 거래가 있는 블록이 30개 이상일 때만 보고.
+- seo·Muse 결정 필요(E1~E7): 지급 비율 대표값(합계 비율 vs 블록별 중앙값), 분모의 환급 처리, 청산 정의의 넓이, 경쟁 지표 평가 시점,
+  지급 거래 없는 블록의 처리, 청산이 거의 없는 사건으로 뽑혔을 때의 처리, 초안 §1 "같은 빌더 공개키" 문장(선행 자료로 재현 불가).
