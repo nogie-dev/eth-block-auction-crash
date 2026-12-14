@@ -59,6 +59,18 @@ class SelectorTests(unittest.TestCase):
         prices = [1000, 100] + [100] * 598 + [900, 50]
         self.assertEqual(run_series(prices)["simple_return_exact"], "-1/2")
 
+    def test_first_window_boundary_is_independent_of_search_stop(self):
+        # Two synthetic windows with identical returns. The first wins.
+        start = parse_utc("2026-09-15T00:00:00Z")
+        bars = ((t, t + SECOND - 1, Decimal(100))
+                for t in range(start, start + 602 * SECOND, SECOND))
+        result = select_event(bars, start, start + 602 * SECOND, "earliest")
+        self.assertEqual(result["minimum_count"], 2)
+        self.assertEqual(result["start_close_utc"], "2026-09-15T00:00:00.999999Z")
+        self.assertEqual(result["end_close_utc"], "2026-09-15T00:10:00.999999Z")
+        self.assertEqual(result["stop_exclusive_utc"], "2026-09-15T00:10:01.000000Z")
+        self.assertEqual(result["search_stop_exclusive_utc"], "2026-09-15T00:10:02.000000Z")
+
     def test_reference_all_offsets(self):
         rng = random.Random(42)
         prices = [rng.randint(1, 10000) for _ in range(2111)]
