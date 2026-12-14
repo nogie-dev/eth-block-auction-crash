@@ -58,9 +58,8 @@
 
 ## 미결
 
-- G1 사건 선정 기준 동결안(`docs/g1-event-freeze.md`) seo 승인.
 - 데이터 소스 실측 보완: Astra G0는 네트워크 승인 문제로 문서 확인까지만 완료. 실제 다운로드
   확인(Binance ZIP·체크섬, Xatu 일별 파일, Blockscout 응답·한도)을 G1 실행 전에 마친다.
 - 후보 구간·비교군 안 메인넷 포크·가스 한도 변경 여부 확인.
-- agy 로그인 (Neon 단계 전제).
+- Neon(agy)은 사용량 소진으로 리셋 대기 중 (2026-12-15 seo 확인). 원고 단계는 리셋 후 재개.
 - GitHub 공개 레포: https://github.com/nogie-dev/eth-block-auction-crash (push는 Muse가 검증 후 수행).
