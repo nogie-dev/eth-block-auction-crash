@@ -6,9 +6,12 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from functools import partial
+from http.client import parse_headers
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -38,7 +41,35 @@ def utc():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def request(name, url, method, payload=None, inspect=None):
+def open_urllib(req):
+    try:
+        return build_opener(NoRedirect()).open(req, timeout=20)
+    except HTTPError as error:
+        return error
+
+
+def open_curl(req):
+    """Explicit diagnostic client. No local curl config, redirects or retries."""
+    timeout = "60" if req.full_url.startswith(SCOUT) else "20"
+    args = ["curl", "-q", "-sS", "--max-time", timeout, "--suppress-connect-headers"]
+    if req.method == "HEAD":
+        args.append("--head")
+    else:
+        if req.full_url.startswith(XATU):
+            raise ValueError("Xatu metadata only")
+        args.append("--include")
+        if req.method == "POST":
+            args.extend(["-H", "Content-Type: application/json", "--data-binary", req.data])
+    stream = io.BytesIO(subprocess.check_output(args + [req.full_url]))
+    status = stream.readline().split()
+    if len(status) < 2 or not status[0].startswith(b"HTTP/"):
+        raise ValueError("missing HTTP status")
+    stream.status = int(status[1])
+    stream.headers = parse_headers(stream)
+    return stream
+
+
+def request(name, url, method, payload=None, inspect=None, client=open_urllib):
     if url.startswith(XATU) and method != "HEAD":
         raise ValueError("Xatu metadata only")
     body = json.dumps(payload, separators=(",", ":")).encode() if payload else None
@@ -46,34 +77,36 @@ def request(name, url, method, payload=None, inspect=None):
     req = Request(url, data=body, method=method, headers=headers)
     query = f"{method} {url}" + (" " + body.decode() if body else "")
     print(utc(), query, flush=True)
-    try:
-        response = build_opener(NoRedirect()).open(req, timeout=20)
-    except HTTPError as error:
-        response = error
-    with response:
+    with client(req) as response:
         fetched = utc()
         status = response.status
         limits = {k: v for k, v in response.headers.items()
                   if "ratelimit" in k.lower().replace("-", "") or k.lower() == "retry-after"}
         size = response.headers.get("Content-Length")
         print(fetched, query, status, "Content-Length", size, limits, flush=True)
-        if status != 200:
-            # Do not read error pages or retry a rate limit.
-            if status == 404 and method == "HEAD":
-                return None
-            raise SourceBlocked(f"HTTP {status}")
         if method == "HEAD":
+            if status == 404:
+                return None
+            if status != 200:
+                raise SourceBlocked(f"HTTP {status}")
             if not size or int(size) <= 0:
                 raise ValueError("missing or empty Content-Length")
             return int(size)
 
+        # urllib can stop before reading an error page. curl already has the body.
+        if status != 200 and client is open_urllib:
+            raise SourceBlocked(f"HTTP {status}")
         raw = response.read()
         digest = hashlib.sha256(raw).hexdigest()
         rows, note = "?", "invalid response"
         try:
+            if status != 200:
+                raise SourceBlocked(f"HTTP {status}")
             rows, note = inspect(raw)
             print(name, "rows", rows, note, "sha256", digest)
         finally:
+            if url.startswith(SCOUT):
+                note += f", rate-limit/retry headers={json.dumps(limits, sort_keys=True)}"
             with LOG.open("a", encoding="utf-8") as log:
                 log.write(f"| {name} | `{query}` | {fetched} | {rows} | `{digest}` | "
                           f"HTTP {status}, {len(raw)} B, memory only, {note} |\n")
@@ -94,7 +127,7 @@ def checksum(raw):
         raise ValueError("invalid checksum")
     if parts[1].lstrip("*") != zip_url(FIRST).split("/")[-1]:
         raise ValueError("wrong checksum file name")
-    return 1, "checksum"
+    return 1, f"expected ZIP SHA-256={parts[0].lower()}"
 
 
 def klines(raw):
@@ -113,26 +146,36 @@ def klines(raw):
                 count += 1
         if count != 86400:
             raise ValueError(f"incomplete day: {count} rows")
-        return count, f"CSV bytes={member.file_size}, 12 columns, open/close us"
+        return count, (f"CSV bytes={member.file_size}, 12 columns, no header, "
+                       f"open/close us={start_us}..{opened + 999999}, continuous 1s")
 
 
-def binance_sample():
+def binance_sample(fetch=request):
     url = zip_url(FIRST)
-    expected = request("checksum", url + ".CHECKSUM", "GET", inspect=checksum).split()[0].decode()
+    expected = fetch("checksum", url + ".CHECKSUM", "GET", inspect=checksum).split()[0].decode()
 
     def checked(raw):
         if hashlib.sha256(raw).hexdigest() != expected.lower():
             raise ValueError("sha256 mismatch")
-        return klines(raw)
+        count, note = klines(raw)
+        return count, f"SHA-256 verified, {note}"
 
-    request("ETHUSDT-1s", url, "GET", inspect=checked)
+    fetch("ETHUSDT-1s", url, "GET", inspect=checked)
+
+
+def item_fields(items):
+    counts = Counter(key for item in items for key in item)
+    return ",".join(k if n == len(items) else f"{k}({n}/{len(items)})"
+                    for k, n in sorted(counts.items())) or "none"
 
 
 def receipt(raw):
-    obj = json.loads(raw)["result"]
+    response = json.loads(raw)
+    obj = response["result"]
     if obj["transactionHash"].lower() != TX or not isinstance(obj["logs"], list):
         raise ValueError("invalid receipt")
-    return 1, f"logs={len(obj['logs'])}, fields={','.join(sorted(obj))}"
+    return 1, (f"root={','.join(sorted(response))}, result={','.join(sorted(obj))}, "
+               f"logs={len(obj['logs'])}, log fields={item_fields(obj['logs'])}")
 
 
 def calls(raw):
@@ -140,26 +183,26 @@ def calls(raw):
     items = obj["items"]
     if not isinstance(items, list):
         raise ValueError("invalid internal calls")
-    fields = ",".join(sorted(items[0])) if items else "none"
-    return len(items), f"next_page={obj['next_page_params'] is not None}, fields={fields}"
+    return len(items), (f"root={','.join(sorted(obj))}, next_page={obj['next_page_params'] is not None}, "
+                        f"fields={item_fields(items)}")
 
 
-def check_receipt():
-    request("receipt", SCOUT + "/eth-rpc", "POST",
-            {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [TX]},
-            receipt)
+def check_receipt(fetch=request):
+    fetch("receipt", SCOUT + "/eth-rpc", "POST",
+          {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [TX]},
+          receipt)
 
 
-def check_calls():
+def check_calls(fetch=request):
     time.sleep(1)
-    request("internal", f"{SCOUT}/v2/transactions/{TX}/internal-transactions", "GET", inspect=calls)
+    fetch("internal", f"{SCOUT}/v2/transactions/{TX}/internal-transactions", "GET", inspect=calls)
 
 
-def coverage(name, url_for, days):
+def coverage(name, url_for, days, fetch=request):
     sizes = []
     missing = []
     for day in days:
-        size = request(name, url_for(day), "HEAD")
+        size = fetch(name, url_for(day), "HEAD")
         if size is None:
             missing.append(str(day))
         else:
@@ -172,19 +215,26 @@ def coverage(name, url_for, days):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--coverage", action="store_true", help="HEAD every date, including both bounds")
+    parser.add_argument("--coverage", action="store_true", help="HEAD every date in the G1 draft [start, stop)")
+    parser.add_argument("--curl", action="store_true", help="use system curl for this run instead of urllib")
+    parser.add_argument("--source", action="append",
+                        choices=["binance", "blockscout", "receipt", "internal", "xatu"],
+                        help="limit checks to selected sources or Blockscout endpoints (repeatable)")
     args = parser.parse_args()
-    days = [FIRST + timedelta(days=i) for i in range((LAST - FIRST).days + 1)]
-    checks = [
-        (BINANCE, "Binance", binance_sample),
-        (SCOUT, "receipt", check_receipt),
-        (SCOUT, "internal", check_calls),
-    ]
-    if args.coverage:
-        checks.append((BINANCE, "Binance HEAD", lambda: coverage("Binance", zip_url, days)))
-    for table in CATALOG:
-        dates = days if args.coverage else [FIRST, LAST]
-        checks.append((XATU, table, lambda t=table: coverage(t, lambda d: partition(t, d), dates)))
+    fetch = partial(request, client=open_curl if args.curl else open_urllib)
+    days = [FIRST + timedelta(days=i) for i in range((LAST - FIRST).days)]
+    checks = []
+    if not args.source or "binance" in args.source:
+        checks.append((BINANCE, "Binance", partial(binance_sample, fetch)))
+        if args.coverage:
+            checks.append((BINANCE, "Binance HEAD", partial(coverage, "Binance", zip_url, days, fetch)))
+    for name, check in [("receipt", check_receipt), ("internal", check_calls)]:
+        if not args.source or "blockscout" in args.source or name in args.source:
+            checks.append((SCOUT, name, partial(check, fetch)))
+    if not args.source or "xatu" in args.source:
+        dates = days if args.coverage else [days[0], days[-1]]
+        for table in CATALOG:
+            checks.append((XATU, table, partial(coverage, table, partial(partition, table), dates, fetch)))
     errors = Counter()
     blocked = set()
     for host, name, check in checks:
@@ -193,7 +243,8 @@ def main():
             continue
         try:
             check()
-        except (SourceBlocked, OSError, ValueError, KeyError, TypeError, BadZipFile, csv.Error) as error:
+        except (SourceBlocked, OSError, ValueError, KeyError, TypeError, BadZipFile, csv.Error,
+                subprocess.CalledProcessError) as error:
             if isinstance(error, SourceBlocked):
                 blocked.add(host)
             errors[type(error).__name__] += 1
