@@ -525,3 +525,14 @@ HEAD는 본문을 받지 않아 행 수와 SHA-256이 적용되지 않는다. �
 | blockscout/0d0f782441b6e89d6fa98568.json | `GET https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=26560184&address=0x6FF33615e792E35ed1026ea7cACCf42D9BF83476&topic0=0xc36ddf254f2ae7c3a2c82dc525fed9a804cdaf8102b19b3caa5aeda5afcca382` | 2026-12-14T16:48:40Z | 1 | `a81d368a05b629b63a3fdce81429dd71945abea1773f78afb2e0b41f5f25abda` | HTTP 200, 110298 B, 팩토리 생성 로그 또는 2025-10-10 서명 확인 로그 |
 | blockscout/328c7626544a363acac3d1e8.json | `GET https://eth.blockscout.com/api/v2/smart-contracts/0x44D302C2aFFca85cb6ED1967E6d433780cCbA19B` | 2026-12-14T16:48:43Z | 1 | `c404902f6032980304b7cbc07c035ff50c85340078de062058126aef98280e45` | HTTP 200, 96261 B, 컨트랙트 ABI |
 | blockscout/2e4a23574380a2126b1d8997.json | `GET https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=23549900&toBlock=23549999&address=0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb&topic0=0xa4946ede45d0c6f06a0f5ce92c9ad3b4751452d2fe0e25010783bcab57a67e41` | 2026-12-14T16:50:07Z | 1 | `6de56812f3861a123e5b400e43ab3fa4e476b7229e5316c9c3091f3c3fd27351` | HTTP 200, 42506 B, 팩토리 생성 로그 또는 2025-10-10 서명 확인 로그 |
+
+## G2 비교군 입찰 일별 원본
+
+경로는 `data/raw/xatu/` 기준이다. [대용량 파일 수집기](../src/g2_bulk.py)가 응답 본문을 파일에 받은 직후 UTC 시각을 기록했다. SHA-256은 원본 파일 전체, 행 수와 말단 열 수는 Parquet 메타데이터 기준이다. 아래는 Q3 주 릴레이 확정 전에 받은 비교일 자료다.
+
+| 파일 | 요청 | 수집 시각 (UTC) | 행 수 | SHA-256 | 상태·크기·검사 |
+|---|---|---|---:|---|---|
+| `mev_relay_bid_trace/2026-11-06.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_bid_trace/2026/11/6.parquet` | 2026-12-14T17:26:40Z | 99182876 | `be206486863dc25ca291dbb83e845adf2a6b91f6bfea77d14632142543864e9b` | HTTP 200, 1738854454 B, 43열 |
+| `mev_relay_bid_trace/2026-11-13.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_bid_trace/2026/11/13.parquet` | 2026-12-14T17:27:44Z | 94977848 | `963ccc19bdd8eae7034e2df091660703abfd29aec89db51afdb9bcd66ff073ff` | HTTP 200, 1651209457 B, 43열 |
+| `mev_relay_bid_trace/2026-11-20.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_bid_trace/2026/11/20.parquet` | 2026-12-14T17:28:47Z | 100471866 | `74ae8471fca92a5a82242b4f31702b04cec701b667553bdae43cfc71d7b11733` | HTTP 200, 1788640509 B, 43열 |
+| `mev_relay_bid_trace/2026-11-27.parquet` | `GET https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_bid_trace/2026/11/27.parquet` | 2026-12-14T17:29:56Z | 96812445 | `728d55aa37a5a1c806646d7810b1cac8b4bdd74dc71a9f1ab647dbfd212c1443` | HTTP 200, 1822990886 B, 43열 |
