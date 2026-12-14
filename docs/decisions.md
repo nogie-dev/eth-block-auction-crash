@@ -15,13 +15,15 @@
 
 ## G0 통합 확정 (2026-12-14, Muse 통합; 근거: reports/g0-fable-methodology.md, reports/g0-astra-data-sources.md)
 
+세부 규칙(C1~C4 조건, 직접 입금 제외 항목, 선두 교체 구간, timestamp_ms 사용, 회귀 시험 고정값)은 Fable 보고서 §2·§5를 따른다.
+
 - Q1. 청산 태그는 거래 해시 단위, 주소 허용 목록의 이벤트로만 한다. L1(청산 실행: Aave V3
   LiquidationCall, Comet AbsorbDebt, Morpho/Euler/Maker 청산 이벤트)과 L2(청산 담보 매입:
   Comet BuyCollateral 등)를 나눈다. 본문 "청산 관련 거래" = L1이 1개 이상인 거래(넓은 정의).
   선행과 같은 좁은 정의(Aave V3 Core + Comet USDC·USDT)를 항상 병기하고, 2025-10-10 수치와
   직접 비교하는 표는 좁은 정의로 만든다. 지급액은 거래 단위로만 집계하고 청산 몫·스왑 몫으로
-  나누지 않는다. 토큰 입금(WETH 포함)은 진단 열로만 남긴다. Morpho·Euler·Maker 이벤트명과
-  주소 목록은 Astra가 공식 배포 목록·ABI로 확인해 파일로 동결한다.
+  나누지 않는다. 토큰 입금(WETH 포함)은 진단 열로만 남긴다. Aave V3 Core 외 시장과 같은 이벤트를 쓰는 포크를 포함한다. Morpho·Euler·Maker 이벤트명과
+  주소 허용 목록은 Astra가 공식 배포 목록·ABI로 확인해, 사건 구간 로그 수집보다 먼저 파일로 커밋해 동결한다.
 - Q2. 우선순위 수수료 P = Σ gas_used × (실효 가스 가격 − base fee). blob 수수료·base fee는 제외.
   직접 입금은 최상위 거래와 내부 호출의 성공한 ETH 이체 합. 지급액은 릴레이 전달 기록의
   `value`와 온체인 이체가 wei 단위로 일치할 때만 인정한다. 블록 분류 C1(비율 계산 대상)~
