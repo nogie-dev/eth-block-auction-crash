@@ -1,0 +1,2 @@
+# CPython 3.9, macOS 12+ x86_64, PyPI binary wheel only.
+pyarrow==21.0.0 --hash=sha256:203003786c9fd253ebcafa44b03c06983c9c8d06c3145e37f1b76a1f317aeae1

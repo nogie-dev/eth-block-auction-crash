@@ -334,3 +334,9 @@ HEAD는 본문을 받지 않아 행 수와 SHA-256이 적용되지 않는다. �
 | ETHUSDT-1s-2026-12-12.zip | `GET https://data.binance.vision/data/spot/daily/klines/ETHUSDT/1s/ETHUSDT-1s-2026-12-12.zip` | 2026-12-14T16:18:43Z | 86400 | `0b323b814d7ab1fbb1bfd1365b9e4d0c760e7303ebc8e39c071c4d18dc01285f` | HTTP 200, 1590056 B, SHA-256 일치, 결측·중복·역순 각 0 |
 | ETHUSDT-1s-2026-12-13.zip.CHECKSUM | `GET https://data.binance.vision/data/spot/daily/klines/ETHUSDT/1s/ETHUSDT-1s-2026-12-13.zip.CHECKSUM` | 2026-12-14T16:18:44Z | 1 | `5fd5b8b06e44cae449a3de03c0d0e4aa817bb8704bc9793c6b696afc88cc8676` | HTTP 200, 91 B, ZIP 파일명 확인 |
 | ETHUSDT-1s-2026-12-13.zip | `GET https://data.binance.vision/data/spot/daily/klines/ETHUSDT/1s/ETHUSDT-1s-2026-12-13.zip` | 2026-12-14T16:18:44Z | 86400 | `a90c316e577c2fd150cecf6938dbbac8dced1b95e9587a9ef68a2f664920a8bb` | HTTP 200, 1665029 B, SHA-256 일치, 결측·중복·역순 각 0 |
+
+## G2 분석 환경
+
+| 파일 | 요청 | 수집 시각 (UTC) | 행 수 | SHA-256 | 비고 |
+|---|---|---|---:|---|---|
+| pyarrow-21.0.0-cp39-cp39-macosx_12_0_x86_64.whl | `GET https://files.pythonhosted.org/packages/1f/c2/7a860931420d73985e2f340f06516b21740c15b28d24a0e99a900bb27d2b/pyarrow-21.0.0-cp39-cp39-macosx_12_0_x86_64.whl` | 2026-12-14T16:33:57Z | 해당 없음 | `203003786c9fd253ebcafa44b03c06983c9c8d06c3145e37f1b76a1f317aeae1` | HTTP 200, 32676896 B, venv wheel |
