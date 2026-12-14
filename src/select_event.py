@@ -93,12 +93,13 @@ def select_event(bars, start, stop, ties):
     return {
         "market": "Binance spot ETHUSDT",
         "first_open_utc": format_utc(start),
-        "stop_exclusive_utc": format_utc(stop),
+        "search_stop_exclusive_utc": format_utc(stop),
         "window_seconds": WINDOW,
         "bars": (stop - start) // SECOND,
         "windows": (stop - start) // SECOND - WINDOW,
         "start_close_utc": format_utc(end - WINDOW * SECOND),
         "end_close_utc": format_utc(end),
+        "stop_exclusive_utc": format_utc(end + 1),  # Binance close is inclusive in µs.
         "start_price": str(best_start),
         "end_price": str(best_end),
         "simple_return_exact": str(change),
