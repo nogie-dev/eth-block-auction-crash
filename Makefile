@@ -38,3 +38,11 @@ g3-metrics:
 g3-verify:
 	$(PYTHON) -m src.g3_inputs
 	$(PYTHON) -m src.g3_metrics --verify
+
+# G3 phase 2. Only the frozen CSV is read. macOS Swift renders the PNGs.
+.PHONY: g3-results g3-results-verify
+g3-results:
+	$(PYTHON) -m src.g3_results
+
+g3-results-verify:
+	$(PYTHON) -m src.g3_results --verify
