@@ -39,7 +39,15 @@ g3-verify:
 	$(PYTHON) -m src.g3_inputs
 	$(PYTHON) -m src.g3_metrics --verify
 
-# G3 phase 2. Only the frozen CSV is read. macOS Swift renders the PNGs.
+# Optional reconstruction from the archived G1 ZIPs and Xatu execution files. No network.
+.PHONY: g3-supplement g3-supplement-verify
+g3-supplement:
+	$(PYTHON) -m src.g3_supplement
+
+g3-supplement-verify:
+	$(PYTHON) -m src.g3_supplement --verify
+
+# G3 phase 2. Use the checked-in CSVs. macOS Swift renders the PNGs.
 .PHONY: g3-results g3-results-verify
 g3-results:
 	$(PYTHON) -m src.g3_results
