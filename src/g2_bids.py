@@ -9,12 +9,13 @@ MATCH_FIELDS = ("slot", "slot_start_date_time", "meta_network_name", "relay_name
                 "parent_hash", "block_hash")
 
 
-def batches(day, extra=()):
+def batches(day, extra=(), grid=None):
     """Bound memory and project the needed fields. Never assume row-group order."""
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     f = pq.ParquetFile(bid_path(day))
-    grid = slots(day)
+    if grid is None:
+        grid = slots(day)
     idx = f.schema.names.index("slot")
     fields = MATCH_FIELDS + extra
     if not set(fields).issubset(f.schema_arrow.names):
