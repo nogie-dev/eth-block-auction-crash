@@ -13,38 +13,56 @@ def anchor(rows):
     return stamp.astimezone(timezone.utc)
 
 
-def timeline(event):
+def timeline(event, prices):
     zero = anchor(event)
+    sample = [p for p in prices if p["window"] == "event"]
+    if [p["start_s"] for p in sample] != list(range(-3600, 3600, 60)):
+        raise ValueError("event prices do not cover each minute exactly once")
     result = []
-    for start in range(-3600, 3600, 60):
+    for p in sample:
+        start = p["start_s"]
         rows = [r for r in event if start <= r["offset_s"] < start + 60]
         stamp = zero + timedelta(seconds=start)
-        result.append(dict(start_utc=stamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                           start_s=start, stop_s=start+60, blocks=len(rows),
-                           ethusdt_close=None, price_status="absent_from_block_metrics",
+        if (p["start_utc"] != stamp.strftime("%Y-%m-%dT%H:%M:%SZ") or
+                p["stop_s"] != start+60 or p["seconds"] != 60):
+            raise ValueError("unaligned price and slot intervals")
+        result.append(dict(start_utc=p["start_utc"], start_s=start, stop_s=start+60,
+                           blocks=len(rows), ethusdt_close=p["ethusdt_close"], price_status="observed",
+                           close_utc=p["close_utc"], min_1s_close=p["min_1s_close"], max_1s_close=p["max_1s_close"],
                            broad_l1_tx=sum(r["broad_l1_tx"] for r in rows) if rows else None,
                            narrow_l1_tx=sum(r["narrow_l1_tx"] for r in rows) if rows else None,
                            v_sum_eth=F(sum(r["v_wei"] for r in rows), ETH) if rows else None))
     return result
 
 
-def decomposition(pair):
+def decomposition(pair, transactions):
     records = []
     for role, r in zip("AB", pair):
         dep = r["dep_wei"]
+        group = [t for t in transactions if t["role"] == role]
         for scope in ("broad", "narrow"):
             first = r[scope + "_l1_dep_wei"]
             second = r[scope + "_l2_only_dep_wei"]
             parts = {"l1": first, "l2_only": second, "neither": dep - first - second}
             if min(parts.values()) < 0 or sum(parts.values()) != dep:
                 raise ValueError("deposits do not reconcile")
+            categories = {k: [] for k in parts}
+            for t in group:
+                kind = "l1" if t[scope+"_l1"] else "l2_only" if t[scope+"_l2"] else "neither"
+                categories[kind].append(t)
             for label, amount in parts.items():
+                subset = categories[label]
+                if sum(t["deposit_wei"] for t in subset) != amount:
+                    raise ValueError(f"anatomy {role} {scope} {label} deposits do not reconcile")
                 records.append(dict(role=role, block_number=r["block_number"], definition=scope,
                                     category=label, deposit_wei=amount, deposit_eth=F(amount, ETH),
+                                    deposit_tx_count=len(subset),
                                     share=divided(amount, dep), block_dep_wei=dep,
                                     block_dep_tx_count=r["dep_tx_count"], block_sources=r["dep_sources"],
                                     largest_source_share=r["dep_largest_source_share"],
-                                    tx_detail_status="absent_from_block_metrics"))
+                                    block_top_1_share=group[0]["share"],
+                                    block_top_10_share=group[9]["cumulative_share"],
+                                    tx_detail_status="reconciled"))
     return records
 
 
@@ -93,7 +111,8 @@ def payout_distribution(by_day):
     return records
 
 
-def chart_tables(days, pair):
+def chart_tables(days, pair, sources):
     event = next(iter(days.values()))
-    return {"figure-1-timeline": timeline(event), "figure-2-deposits": decomposition(pair),
+    return {"figure-1-timeline": timeline(event, sources["price-series"]),
+            "figure-2-deposits": decomposition(pair, sources["anatomy-txs"]),
             "figure-3-competition": competition(event), "figure-4-payout": payout_distribution(days)}
