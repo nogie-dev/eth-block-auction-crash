@@ -29,3 +29,12 @@ g2-bids-verify:
 	.venv/bin/python -m src.g2_bulk verify
 	.venv/bin/python -m src.g2_bids
 	.venv/bin/python -m src.g2_bid_qa
+
+# Offline G3 calculation. Additional inputs: .venv/bin/python -m src.g3_inputs --collect
+.PHONY: g3-metrics g3-verify
+g3-metrics:
+	$(PYTHON) -m src.g3_metrics
+
+g3-verify:
+	$(PYTHON) -m src.g3_inputs
+	$(PYTHON) -m src.g3_metrics --verify
