@@ -11,6 +11,13 @@ LINK = b"514910771af9ca656af840dff83e8264ecf986ca"  # prior-2025-1010/deepen.py
 TRANSFER = b"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
+class EventRule(NamedTuple):
+    name: str
+    layer: str
+    groups: tuple
+    protocol: str
+
+
 def rules():
     data = json.loads(ALLOWLIST.read_bytes())
     if data["chain_id"] != 1 or not data["frozen"] or data["pending_scope_decision"]["entries"]:
@@ -22,7 +29,7 @@ def rules():
             topic = event["topic0"].lower().encode()
             for address in entry.get("addresses") or [entry["address"]]:
                 key = address.lower().encode(), topic
-                spec = name, event["layer"], tuple(entry["sets"])
+                spec = EventRule(name, event["layer"], tuple(entry["sets"]), entry["protocol"])
                 if result.setdefault(key, spec) != spec:
                     raise ValueError(f"ambiguous allowlist key {key}")
     return result
@@ -32,11 +39,10 @@ def event_tags(mapping, address, topic0, topic1, topic2):
     spec = mapping.get((address.lower(), topic0.lower()))
     if not spec:
         return set()
-    name, layer, groups = spec
-    tags = {f"{group}_{layer.lower()}" for group in groups} if layer in ("L1", "L2") else set()
+    tags = {f"{g}_{spec.layer.lower()}" for g in spec.groups} if spec.layer in ("L1", "L2") else set()
     # Duplicate the historical collateral rule only on narrow addresses.
-    asset = {"aave_v3_liquidation_call": topic1, "comet_buy_collateral": topic2}.get(name)
-    if "narrow" in groups and asset and asset.lower().endswith(LINK):
+    asset = {"aave_v3_liquidation_call": topic1, "comet_buy_collateral": topic2}.get(spec.name)
+    if "narrow" in spec.groups and asset and asset.lower().endswith(LINK):
         tags.add("narrow_link")
     return tags
 
@@ -129,6 +135,7 @@ class Accounting:
         self.priority = 0
         self.gas = 0
         self.tags = defaultdict(set)
+        self.protocols = defaultdict(set)
         self.transfers = []
         self.tokens = Counter()
         self.token_count = 0
@@ -146,6 +153,10 @@ class Accounting:
         tags = event_tags(mapping, address, topic0, topic1, topic2)
         if tags:
             self.tags[tx].update(tags)
+            protocol = mapping[address.lower(), topic0.lower()].protocol
+            for tag in tags:
+                if tag.endswith(("_l1", "_l2")):
+                    self.protocols[tx, tag].add(protocol)
 
     def finish(self):
         row = self.row

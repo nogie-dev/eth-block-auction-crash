@@ -5,7 +5,7 @@ from unittest.mock import patch
 from importlib.util import find_spec
 
 from src.g3_execution import TRACE, traces
-from src.g3_flows import (ALLOWLIST, LINK, TRANSFER, Accounting, Transfer, classify,
+from src.g3_flows import (ALLOWLIST, LINK, TRANSFER, Accounting, EventRule, Transfer, classify,
                           effective_price, event_tags, reverted, rules)
 
 
@@ -108,8 +108,8 @@ class TagTests(unittest.TestCase):
     def test_l1_l2_hash_dedup_and_token_diagnostic(self):
         b = block()
         b.fr = b"0x" + b"f" * 40
-        mapping = {(b"a", b"one"): ("aave_v3_liquidation_call", "L1", ("narrow", "broad")),
-                   (b"b", b"two"): ("comet_buy_collateral", "L2", ("broad",))}
+        mapping = {(b"a", b"one"): EventRule("aave_v3_liquidation_call", "L1", ("narrow", "broad"), "Aave V3"),
+                   (b"b", b"two"): EventRule("comet_buy_collateral", "L2", ("broad",), "Compound III")}
         for _ in range(2):
             b.log(mapping, b"t", b"A", b"one", b"0x" + LINK, None, None, None)
         for tx in (b"t", b"u"):
@@ -120,6 +120,8 @@ class TagTests(unittest.TestCase):
         b.transfers = [Transfer(b"t", (), b"x", b.fr, 3), Transfer(b"t", (b"0",), b"y", b.fr, 1),
                        Transfer(b"u", (), b"z", b.fr, 4)]
         r = b.finish()
+        self.assertEqual(b.protocols[b"t", "broad_l1"], {"Aave V3"})
+        self.assertEqual(b.protocols[b"t", "broad_l2"], {"Compound III"})
         self.assertEqual((r["broad_l1_tx"], r["broad_l2_tx"], r["broad_l2_only_tx"]), (1, 2, 1))
         self.assertEqual((r["narrow_l2_tx"], r["narrow_link_tx"], r["token_in_count"]), (0, 1, 1))
         self.assertEqual((r["v_wei"], r["narrow_l1_dep_share"]), (8, "0.500000000000000000"))

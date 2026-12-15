@@ -56,7 +56,8 @@ def time_grid(c, box, ticks, unit="", log=False, labels=True):
         return x + (t + 3600) * w / 7200
 
     def py(v):
-        return y + h * (1 - transform(v) / transform(ticks[-1]))
+        lo, hi = transform(ticks[0]), transform(ticks[-1])
+        return y + h * (1 - (transform(v) - lo) / (hi - lo))
 
     c.rect(px(-600), y, px(600)-px(-600), h, PALE)
     for v in ticks:
@@ -70,12 +71,32 @@ def time_grid(c, box, ticks, unit="", log=False, labels=True):
 
 
 def timeline_chart(rows):
-    c = Canvas(1, "청산 거래와 블록 가치", "기준점 22:48:49 UTC 전후 60분    /    1분 합계    /    음영은 집중 구간 ±10분", 700)
-    c.text(44, 173, "L1 청산 실행 거래  ·  건", 18, bold=True)
-    c.key(656, 171, LIGHT, "전체 높이 · 넓은 정의")
-    c.key(839, 171, TEAL, "그중 좁은 정의")
-    for h, key, ticks, top, ink in [(155, "broad_l1_tx", [0, 20, 40, 60], 195, LIGHT),
-                                      (155, "v_sum_eth", [0, 200, 400, 600], 424, BLUE)]:
+    c = Canvas(1, "ETH 가격과 청산 거래, 블록 가치",
+               "기준점 22:48:49 UTC 전후 60분    /    1분 단위    /    음영은 집중 구간 ±10분", 960)
+    c.text(44, 173, "Binance 현물 ETHUSDT  ·  USDT", 18, bold=True)
+    c.key(632, 171, NAVY, "분별 종가")
+    c.key(752, 171, "84ACCB", "분 내 1초 종가 최저–최고")
+    ticks = list(range(1300, 1551, 50))
+    px, py = time_grid(c, (104, 199, 824, 180), ticks)
+    line = []
+    for r in rows:
+        if not ticks[0] <= r["min_1s_close"] <= r["ethusdt_close"] <= r["max_1s_close"] <= ticks[-1]:
+            raise ValueError("invalid price range")
+        x = px(r["stop_s"])
+        c.line([x, py(r["min_1s_close"]), x, py(r["max_1s_close"])], "84ACCB", 2.4)
+        line.extend([x, py(r["ethusdt_close"])])
+    c.line(line, NAVY, 2.1)
+    for r in rows:
+        if r["stop_s"] in (-600, 0):
+            x, y = px(r["stop_s"]), py(r["ethusdt_close"])
+            c.dot(x, y, ORANGE, 4.2)
+            c.text(x-7, y-11 if r["stop_s"] else y+15, f"{r['ethusdt_close']:,.2f}",
+                   15, ORANGE, "right", True)
+    c.text(44, 442, "L1 청산 실행 거래  ·  건", 18, bold=True)
+    c.key(656, 440, LIGHT, "전체 높이 · 넓은 정의")
+    c.key(839, 440, TEAL, "그중 좁은 정의")
+    for h, key, ticks, top, ink in [(155, "broad_l1_tx", [0, 20, 40, 60], 464, LIGHT),
+                                    (155, "v_sum_eth", [0, 200, 400, 600], 693, BLUE)]:
         if key == "v_sum_eth":
             c.text(44, top-22, "블록 가치 V  ·  ETH", 18, bold=True)
         px, py = time_grid(c, (104, top, 824, h), ticks)
@@ -92,36 +113,55 @@ def timeline_chart(rows):
         v = float(peak[key])
         label = f"{int(v)}건" if key == "broad_l1_tx" else f"{v:.2f} ETH"
         c.text(px(peak["start_s"]+30)-10, py(v)-5, label, 15, NAVY, "right", True)
-    c.text(516, 629, "기준점으로부터 경과 시간 (분)", 14, MUTED, "center")
-    return c.end("ETH/USDT 가격    ·    입력 CSV에 가격 열이 없어 미표시      /      V = 직접 입금 + 우선순위 수수료")
+    c.text(516, 894, "기준점으로부터 경과 시간 (분)", 14, MUTED, "center")
+    return c.end("주황색 점은 하락 구간 양 끝의 종가    ·    막대는 분별 합계    ·    V = 직접 입금 + 우선순위 수수료")
 
 
-def deposit_chart(rows):
-    c = Canvas(2, "해부 블록의 직접 입금 구성", "Q5 선정 블록    /    각 블록의 직접 입금액을 100%로 환산    /    넓은 정의", 630)
+def deposit_chart(rows, transactions):
+    c = Canvas(2, "해부 블록의 직접 입금과 상위 10개 거래",
+               "넓은 정의 기준    /    비중과 누적 비중의 분모는 각 블록의 직접 입금 합계", 812)
     colors = [TEAL, ORANGE, "A9B8C6"]
-    labels = ["L1 거래", "L2만 있는 거래", "L1·L2 없는 거래"]
-    for x, label, color in zip([44, 225, 451], labels, colors):
+    labels = ["L1 청산 실행", "L2 담보 매입만", "L1·L2 없음"]
+    for x, label, color in zip([44, 210, 390], labels, colors):
         c.key(x, 172, color, label)
-    for role, y in zip("AB", [218, 399]):
+    c.line([500, 199, 500, 732], GRID)
+    for role, left in zip("AB", [44, 524]):
         parts = [r for r in rows if r["role"] == role and r["definition"] == "broad"]
-        if not parts:
-            continue
+        ranked = [t for t in transactions if t["role"] == role and t["top_10"]]
         r = parts[0]
-        c.text(44, y, f"{role}    블록 {r['block_number']}", 21, bold=True)
-        c.text(956, y, f"입금 거래 {r['block_dep_tx_count']}건     /     {r['block_dep_wei']/10**18:,.6f} ETH",
-               17, NAVY, "right", True)
-        x = 44
+        c.text(left, 216, f"{role}    블록 {r['block_number']}", 21, bold=True)
+        c.text(left+432, 216, f"{r['block_dep_tx_count']}건   ·   {r['block_dep_wei']/10**18:,.6f} ETH",
+               16, NAVY, "right", True)
+        x = left
         for part, color in zip(parts, colors):
-            w = float(part["share"]) * 912
-            c.rect(x, y+17, w, 30, color)
+            w = float(part["share"]) * 432
+            c.rect(x, 235, w, 22, color)
             x += w
-        for x, part, color, label in zip([44, 357, 674], parts, colors, labels):
-            c.key(x, y+80, color, label)
-            c.text(x, y+108, f"{float(part['deposit_eth']):,.6f} ETH    ·    {float(part['share']):.2%}",
-                   17, bold=True)
-        if role == "A":
-            c.line([44, y+137, 956, y+137], GRID)
-    return c.end("거래 단위 태그별 합계    ·    입력 CSV에는 개별 입금 거래 해시와 프로토콜 열이 없음")
+        for x, part, color, name in zip([0, 146, 292], parts, colors, ("L1", "L2만", "없음")):
+            c.key(left+x, 282, color, f"{name}   {float(part['share']):.2%}")
+        columns = [(18, "순위"), (93, "해시 앞자리"), (194, "프로토콜"), (283, "입금 ETH"),
+                   (356, "비중"), (432, "누적 비중")]
+        for x, label in columns:
+            c.text(left+x, 326, label, 13, MUTED, "right")
+        c.line([left, 337, left+432, 337], GRID)
+        for t in ranked:
+            i = t["rank"]
+            y = 363 + (i-1)*35
+            color = colors[0 if t["broad_l1"] else 1 if t["broad_l2"] else 2]
+            name = t["broad_l1_protocols"] or t["broad_l2_protocols"] or "—"
+            if t["broad_l1"] != t["narrow_l1"]:
+                name += "*"
+            if i == 1:
+                c.rect(left, y-24, 432, 34, PALE)
+            c.rect(left+104, y-10, 8, 10, color)
+            fields = [str(i), t["tx_hash"][:8], name, f"{t['deposit_eth']:.6f}",
+                      f"{float(t['share']):.4%}", f"{float(t['cumulative_share']):.4%}"]
+            for (x, _), value in zip(columns, fields):
+                c.text(left+x, y, value, 13.5, NAVY, "right", i == 1)
+            c.line([left, y+11, left+432, y+11], GRID)
+        c.text(left, 724, f"나머지 {r['block_dep_tx_count']-len(ranked)}건", 15, MUTED)
+        c.text(left+432, 724, f"{float(1-r['block_top_10_share']):.4%}", 16, NAVY, "right", True)
+    return c.end("* 넓은 정의에만 해당하는 L1 거래    ·    프로토콜은 허용 목록의 이벤트 기준    ·    순위는 직접 입금액 내림차순")
 
 
 def competition_chart(rows):
@@ -180,9 +220,10 @@ def payout_chart(rows):
     return c.end("구간 폭 10%p    ·    90 구간은 100% 포함    ·    0% 미만과 100% 초과는 양쪽 끝에 따로 표시")
 
 
-def render(tables):
-    charts = [fn(table) for fn, table in zip((timeline_chart, deposit_chart, competition_chart,
-                                             payout_chart), tables.values())]
+def render(tables, transactions):
+    charts = [timeline_chart(tables["figure-1-timeline"]),
+              deposit_chart(tables["figure-2-deposits"], transactions),
+              competition_chart(tables["figure-3-competition"]), payout_chart(tables["figure-4-payout"])]
     proc = subprocess.run(["/usr/bin/swift", str(Path(__file__).with_name("g3_render.swift"))],
                           input=json.dumps(charts, allow_nan=False).encode(), stdout=subprocess.PIPE,
                           check=True)
