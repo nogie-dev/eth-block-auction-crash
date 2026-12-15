@@ -1,6 +1,6 @@
 # G2 청산 태깅 allowlist (동결)
 
-- 작성: Claude Fable · 브랜치 `fable/methodology` · 검증일 2026-12-14 UTC (한국 시각 12-15)
+- 작성: Claude Fable · 브랜치 `fable/methodology` · 검증일 2026-12-14 UTC (한국 시각 12-15) · 범위 결정 반영 2026-12-15 KST
 - 기계 판독 파일: [`data/liquidation-allowlist.json`](../data/liquidation-allowlist.json)
 - 따르는 정의: [`docs/decisions.md`](../docs/decisions.md) Q1·E3, [`reports/g0-fable-methodology.md`](g0-fable-methodology.md) §2 Q1
 - G1 기준점: 2026-12-04T22:48:49Z ([`reports/g1-event-selection.md`](g1-event-selection.md))
@@ -11,9 +11,9 @@
 
 ## 0. 요약
 
-1. **넓은 정의에 6개 프로토콜이 들어간다**: Aave V3(시장 4개), SparkLend, Compound III(시장 6개), Morpho(Blue·Midnight·PreLiquidation), Euler v2, Sky(Maker). L1 이벤트를 내는 주소는 1,051개, L2는 50개다 [관측].
+1. **넓은 정의에 8개 프로토콜이 들어간다**(Aave는 V2·V3·V4를 따로 셈): Aave V3(시장 4개), Aave V4(스포크 17개), Aave V2(본 시장), SparkLend, Compound III(시장 6개), Morpho(Blue·Midnight·PreLiquidation), Euler v2, Sky(Maker). L1 이벤트를 내는 주소는 1,069개, L2는 50개다 [관측].
 2. **좁은 정의는 선행 분석과 같다**: Aave V3 Core의 `LiquidationCall`, Compound III USDC·USDT의 `AbsorbDebt`. 세 topic0가 `prior-2025-1010/deepen.py`의 값과 일치한다 [관측].
-3. **검증하고도 넓은 정의에 넣지 않은 항목이 있다**: Aave V4(스포크 17개)와 Aave V2 본 시장. Q1과 과제 문구의 범위 밖이라 임의로 넣지 않았다. 실행 계층 로그 수집 전에 Muse·seo의 결정이 필요하다(§4). 권고는 Aave V4 포함이다.
+3. **Aave V4(스포크 17개)와 Aave V2 본 시장은 seo의 결정으로 넓은 정의에 포함됐다**(2026-12-15 02:24 KST). 처음 동결 때는 Q1 문구의 범위 밖이라 결정 대기로 분리해 두었던 항목이다. 주소와 이벤트는 바뀌지 않았고 집합 소속만 바뀌었다(§4).
 4. **Morpho Blue 한 건은 ABI 대조가 불가능했다.** 이벤트가 라이브러리에 선언돼 검증된 ABI에 없다. 사건 구간 밖인 2025-10-10 블록의 로그로 topic0를 대신 확인했다(§1).
 
 ## 1. 검증 방법
@@ -27,7 +27,7 @@
 | topic0 | 서명의 keccak-256을 직접 계산한다 | 부록 A (표준 라이브러리만 사용) |
 | 온체인 대조 | Blockscout에서 해당 주소가 검증된 컨트랙트이고, 본체나 구현체의 ABI에 같은 topic0의 이벤트가 있는지 확인한다 | `eth.blockscout.com/api/v2/smart-contracts/{주소}` |
 
-- 온체인 대조 결과는 78건 모두 통과다(동결 항목 60건, 결정 대기 18건) [관측]. Morpho Blue는 ABI에 이벤트가 없어, 같은 주소·같은 topic0의 로그가 블록 23,549,900~23,549,999(2025-10-10)에 47건 있고 토픽 4개·데이터 5워드로 선언과 맞는 것으로 대신 확인했다 [관측].
+- 온체인 대조 결과는 78건 모두 통과다(처음 동결한 60건과 뒤에 포함이 결정된 18건) [관측]. Morpho Blue는 ABI에 이벤트가 없어, 같은 주소·같은 topic0의 로그가 블록 23,549,900~23,549,999(2025-10-10)에 47건 있고 토픽 4개·데이터 5워드로 선언과 맞는 것으로 대신 확인했다 [관측].
 - **팩토리 집합.** Euler v2 볼트와 Morpho PreLiquidation 컨트랙트는 주소가 고정돼 있지 않다. 공식 팩토리가 블록 26,560,184까지 만든 프록시 전부로 고정했다. 이 블록은 기준점 + 60분(23:48:49Z) 직전의 마지막 블록이다(23:48:47Z) [관측]. 팩토리의 생성 이벤트만 조회했다.
   - Euler v2: 915개. 같은 블록에서 팩토리의 `getProxyListLength()`가 915를 돌려줘 일치한다 [관측].
   - Morpho PreLiquidation: 122개. 첫 번째 컨트랙트의 ABI에 `PreLiquidate`가 있다 [관측].
@@ -53,6 +53,8 @@
 | Morpho | Morpho Blue singleton | `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb` | Liquidate (L1) | broad | ABI 불가, 로그로 확인 |
 | Morpho | Morpho Midnight (fixed rate) | `0x471686c42792F93528B000beF54bC10E3aa2045f` | Liquidate (L1) | broad | pass |
 | Sky (Maker) | Dog, liquidations 2.0, all ilks including Lockstake | `0x135954d155898D42C90D2a57824C690e0c7BEf1B` | Bark (L1) | broad | pass |
+| Aave V4 | 스포크 17개 (`AaveV4Ethereum` 14개, `AaveV4EthereumSentoraCurated` 3개) | JSON 참조 | LiquidationCall, V4 서명 (L1) | broad | pass |
+| Aave V2 | Ethereum 본 시장 | `0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9` | LiquidationCall, V3와 같은 topic0 (L1) | broad | pass |
 | Sky (Maker) | Clipper 44개 (`MCD_CLIP_*` 42개, `LOCKSTAKE_CLIP` 2개) | JSON 참조 | Take (L2) | broad | pass |
 | Euler v2 | 공식 팩토리가 만든 볼트 915개 | JSON `factory_sets` | Liquidate (L1) | broad | pass |
 | Morpho | PreLiquidation 컨트랙트 122개 | JSON `factory_sets` | PreLiquidate (L1) | broad | pass |
@@ -71,7 +73,7 @@
 | euler_v2_liquidate | L1 | `Liquidate(address,address,address,uint256,uint256)` | `0x8246cc71ab01533b5bebc672a636df812f10637ad720797319d5741d5ebb3962` |
 | sky_dog_bark | L1 | `Bark(bytes32,address,uint256,uint256,uint256,address,uint256)` | `0x85258d09e1e4ef299ff3fc11e74af99563f022d21f3f940db982229dc2a3358c` |
 | sky_clipper_take | L2 | `Take(uint256,uint256,uint256,uint256,uint256,uint256,address)` | `0x05e309fd6ce72f2ab888a20056bb4210df08daed86f21f95053deb19964d86b1` |
-| aave_v4_liquidation_call (결정 대기, §4) | L1 | `LiquidationCall(uint256,uint256,address,address,bool,uint256,uint256,(int256,int256,uint256),uint256,uint256,uint256)` | `0x2a1f12d996f530f89d8038aa293f9fde81cac44b6dfd6225e3358d09b78a4a37` |
+| aave_v4_liquidation_call | L1 | `LiquidationCall(uint256,uint256,address,address,bool,uint256,uint256,(int256,int256,uint256),uint256,uint256,uint256)` | `0x2a1f12d996f530f89d8038aa293f9fde81cac44b6dfd6225e3358d09b78a4a37` |
 
 **포크 포함 기준.** Q1은 "같은 이벤트를 쓰는 포크"를 포함하라고만 한다. 기준을 다음과 같이 정했다: DefiLlama가 Aave V3의 포크로 분류하고 이더리움 TVL이 1억 달러 이상인 프로토콜. 2026-12-14T16:34Z 스냅숏에서 이 조건을 만족하는 것은 SparkLend(27.1억 달러) 하나다. 다음 순위인 Seamless V2는 400만 달러다 [웹: `api.llama.fi/protocols`]. 이 TVL은 사건 뒤 시점의 값이다. 순위 간격이 세 자릿수라 사건 전 시점으로 바꿔도 결과가 달라질 가능성은 낮다고 보지만 확인하지는 않았다.
 
@@ -89,16 +91,23 @@
 - 2025-10-10 수치(31건, 524건)와 직접 비교하는 표는 이 정의로만 만든다(Q1).
 - 참고로, 위의 Morpho 서명 확인에서 본 2025-10-10 100블록 구간의 Morpho Blue `Liquidate` 로그 47건은 좁은 정의에 잡히지 않는다 [관측]. 넓은 정의를 2025-10-10에 적용하면 건수가 달라진다는 뜻이다. 거래 수로는 세지 않았다.
 
-## 4. 결정이 필요한 항목 (검증 완료, 넓은 정의에는 미포함)
+## 4. 범위 결정 기록: Aave V4와 Aave V2 포함
 
-JSON의 `pending_scope_decision`에 있다. `sets`가 비어 있어 지금 상태로는 어느 정의에도 들어가지 않는다.
+| 항목 | 내용 |
+|---|---|
+| 결정 | Aave V4(스포크 17개)와 Aave V2 본 시장을 넓은 정의에 포함한다 |
+| 결정자·시각 | seo, 2026-12-15 02:24 KST (2026-12-14 17:24 UTC). Muse의 과제 파일로 전달받았다 |
+| 처음 동결 때의 상태 | 커밋 `f4739e4`에서 두 항목은 주소·이벤트 검증을 마쳤으나 `pending_scope_decision`으로 분리돼 어느 정의에도 들어가지 않았다 |
+| 이번 변경 | 18개 항목의 `sets`를 `broad`로 바꾸고 `entries`로 옮겼다. 주소, 이벤트 서명, topic0, 검증 결과는 그대로다. 결정은 JSON의 `scope_decisions`에도 기록했다 |
 
-| 항목 | 내용 | 넣지 않은 이유 | 넣을 때와 뺄 때의 함의 |
-|---|---|---|---|
-| Aave V4 (스포크 17개) | Aave 공식 주소록의 `AaveV4Ethereum`(14개)·`AaveV4EthereumSentoraCurated`(3개). 이벤트는 V3와 이름만 같고 서명이 다른 `LiquidationCall`. 17개 모두 ABI 대조 통과 [관측] | Q1은 "Aave V3 … 같은 이벤트를 쓰는 포크", 과제는 "Aave V3 메인넷 시장들과 주요 포크"라고 적는다. V4는 V3 시장도 포크도 아니다 | DefiLlama 기준 이더리움 TVL 7.1억 달러로 Compound III(8.9억)에 가깝고 Euler v2(0.3억)보다 크다 [웹]. 빼면 V4 청산이 "청산과 무관한 지급"으로 분류된다. **권고는 포함.** |
-| Aave V2 본 시장 | `0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9`. V3와 topic0가 같은 `LiquidationCall`. ABI 대조 통과 [관측] | V3 시장도 포크도 아닌 이전 버전이다 | 이더리움 TVL 0.56억 달러 [웹]. 영향은 작을 것으로 본다. 권고는 포함하되 우선순위는 낮다 |
+**결정 근거.**
 
-이 결정은 사건 구간 로그를 보기 전에 `docs/decisions.md`에 기록해야 한다. 포함하기로 하면 JSON에서 해당 항목의 `sets`에 `broad`를 넣는 것으로 끝나며 추가 검증은 필요 없다.
+- Q1은 "Aave V3 … 같은 이벤트를 쓰는 포크", 첫 과제는 "Aave V3 메인넷 시장들과 주요 포크"라고 적어, V3 시장도 포크도 아닌 두 항목은 문구상 범위 밖이었다. 그래서 임의로 넣지 않고 결정을 요청했다.
+- Aave V4는 DefiLlama 기준 이더리움 TVL이 7.1억 달러로 Compound III(8.9억)에 가깝고 Euler v2(0.3억)보다 크다 [웹]. 빼면 V4 청산이 "청산과 무관한 지급"으로 분류된다.
+- Aave V2 본 시장(`0x7d2768dE32b0b80b7a3454c06BdAc94A69DDc7A9`)은 TVL이 0.56억 달러로 작지만 [웹], V3와 topic0가 같은 `LiquidationCall`을 내므로 넣는 비용이 없다.
+- 두 항목의 검증(공식 주소록, 소스의 이벤트 선언, Blockscout ABI 대조 18건 통과)은 2026-12-14에 끝나 있었다 [관측].
+
+**동결과의 관계.** 이 결정은 사건 구간 로그를 근거로 하지 않았다. 나는 결정 전후로 사건 구간과 비교군의 청산 로그를 조회하지 않았다. 이 갱신을 시작할 때 머지한 main(`6641ad1`)의 `data/provenance.md`에서 `canonical_execution_logs`로 기록된 수집은 파일 하나(블록 26,358,000 묶음)의 footer와 `block_number` 열 표본 2행뿐이다. 다른 워커가 그 밖의 로그를 보았는지는 이 기록만으로는 판정하지 못한다. 이 결정은 Q1의 문구를 넓히는 것이므로 `docs/decisions.md` Q1에도 반영해야 한다(Muse 담당).
 
 ## 5. 제외 항목과 이유
 
@@ -106,7 +115,7 @@ JSON의 `pending_scope_decision`에 있다. `sets`가 비어 있어 지금 상�
 |---|---|
 | Aave V3 포크 중 SparkLend 외 전부 (Seamless V2, Kinza, ZeroLend 등) | §2의 TVL 기준 미달. 이더리움 TVL이 400만 달러 이하 [웹] |
 | Aave V2 포크 (Radiant V2, UwU Lend 등) | V3 포크가 아니고 이더리움 TVL이 13만 달러 이하 [웹] |
-| Aave V2 AMM·Arc 시장 | 과제 범위 밖. 주소록에 파일은 있으나 검증하지 않았다 |
+| Aave V2 AMM·Arc 시장 | §4의 결정은 본 시장만 대상이다. 주소록에 파일은 있으나 검증하지 않았다 |
 | Aave V4 Arc (`AaveV4Arc.sol`) | 이더리움 메인넷이 아니다. 주소록 주석의 탐색기가 `explorer.arc.io`다 [웹] |
 | Aave V4의 Treasury·Tokenization 스포크, Hub | 주소록에서 `ISpoke` 타입으로 선언된 스포크만 청산 이벤트 대상으로 확인했다. 나머지는 검증하지 않았다 |
 | Compound III `AbsorbCollateral`의 건수 집계 | `AbsorbDebt`와 같은 청산에서 함께 나온다. 이중 집계를 피하려고 자산 태그(A)로만 쓴다 |
@@ -130,7 +139,7 @@ JSON의 `pending_scope_decision`에 있다. `sets`가 비어 있어 지금 상�
 
 - **소스와 배포본의 차이.** 이벤트 선언은 각 저장소의 기본 브랜치에서 읽었다. 배포본이 다른 버전일 수 있으나, Blockscout의 검증된 ABI와 topic0가 일치하므로 서명 자체는 배포본 기준으로 확인됐다. Morpho Blue만 로그로 확인했다.
 - **온체인 대조의 근거가 Blockscout 하나다.** 다른 탐색기나 노드로 교차 확인하지 않았다.
-- **넓은 정의는 메인넷 대출 시장 전체가 아니다.** Q1이 정한 프로토콜만 다룬다. DefiLlama 스냅숏에서 이더리움 TVL이 1억 달러를 넘는데 목록에 없는 대출·CDP 프로토콜은 Aave V4(§4), Maple(6.6억), Fluid(3.4억), Cooler Loans(1.7억), cap(1.2억), Liquity V1(1.0억)이다 [웹]. 이들의 청산은 "청산 이벤트가 없는 거래"로 남는다. 원고에서는 "허용 목록에 있는 6개 프로토콜 기준"이라고 써야 한다.
+- **넓은 정의는 메인넷 대출 시장 전체가 아니다.** Q1이 정한 프로토콜과 §4의 결정으로 더한 Aave V4·V2만 다룬다. DefiLlama 스냅숏에서 이더리움 TVL이 1억 달러를 넘는데 목록에 없는 대출·CDP 프로토콜은 Maple(6.6억), Fluid(3.4억), Cooler Loans(1.7억), cap(1.2억), Liquity V1(1.0억)이다 [웹]. 이들의 청산은 "청산 이벤트가 없는 거래"로 남는다. 원고에서는 "허용 목록에 있는 8개 프로토콜 기준"이라고 써야 한다.
 - **TVL 스냅숏은 사건 뒤(2026-12-14) 값이다.** 포크 기준과 위 비교에만 썼고 항목 선정에 사건 구간 로그는 쓰지 않았다.
 - **기록되지 않은 조회 4건.** Blockscout의 `getblocknobytime` 1건과 `eth-rpc` 3건(`eth_call` 1건, `eth_getBlockByNumber` 2건)은 응답 해시를 남기지 못했다. 결과는 §1에 적은 값(블록 26,560,184, 23:48:47Z, 915)이다. 다음 블록 26,560,185는 23:48:59Z였다.
 - **담보 자산 식별에 필요한 조회는 이 목록에 없다.** Morpho 시장 파라미터, Euler 볼트의 기초 자산, Aave V4 리저브 ID 대응은 G2 파이프라인에서 따로 받아야 한다.
@@ -228,7 +237,7 @@ if '--abi' in sys.argv:
     print('== Blockscout ABI check: contracts', len(doc['entries'] + pend), 'failed', bad)
 ```
 
-오프라인 출력 (2026-12-14 UTC, Python 3.9.6):
+오프라인 출력 (범위 결정 반영 뒤 재실행, 2026-12-14 UTC, Python 3.9.6):
 
 ```text
 == events (topic0 recomputed from signature)
@@ -244,17 +253,17 @@ if '--abi' in sys.argv:
   L2 0x05e309fd6ce72f2ab888a20056bb4210df08daed86f21f95053deb19964d86b1 sky_clipper_take
   L1 0x2a1f12d996f530f89d8038aa293f9fde81cac44b6dfd6225e3358d09b78a4a37 aave_v4_liquidation_call
   topic0 equal to prior-2025-1010/deepen.py for 3 events: True
-== entries: fixed 58 ; factory sets [('euler_v2_vaults', 915), ('morpho_preliquidation', 122)] ; emitter addresses total 1095
+== entries: fixed 76 ; factory sets [('euler_v2_vaults', 915), ('morpho_preliquidation', 122)] ; emitter addresses total 1113
   narrow L1: entries 3, emitter addresses 3, protocols ['Aave V3', 'Compound III']
   narrow L2: entries 2, emitter addresses 2, protocols ['Compound III']
-  broad  L1: entries 16, emitter addresses 1051, protocols ['Aave V3', 'Compound III', 'Euler v2', 'Morpho', 'Sky (Maker)', 'SparkLend (Aave V3 fork)']
+  broad  L1: entries 34, emitter addresses 1069, protocols ['Aave V2', 'Aave V3', 'Aave V4', 'Compound III', 'Euler v2', 'Morpho', 'Sky (Maker)', 'SparkLend (Aave V3 fork)']
   broad  L2: entries 50, emitter addresses 50, protocols ['Compound III', 'Sky (Maker)']
   narrow L1 ids: ['aave_v3_core', 'compound_v3_usdc', 'compound_v3_usdt']
   onchain_check results: {'pass': 78, 'fail': 0} ; primary ABI check failed and replaced by fallback: ['morpho_blue']
-== pending scope decision (not in broad): 18 ['Aave V2', 'Aave V4']
+== pending scope decision (not in broad): 0 []
 ```
 
-`--abi` 출력 (같은 날):
+`--abi` 출력 (범위 결정 전 실행. 대상 76건은 지금의 `entries` 76건과 같은 주소다):
 
 ```text
 == Blockscout ABI check: contracts 76 failed ['morpho_blue']
