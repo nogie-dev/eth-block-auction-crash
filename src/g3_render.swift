@@ -43,14 +43,19 @@ func png(_ chart: Chart) -> String {
             g.fill(CGRect(x:x, y:y-p[3], width:p[2], height:p[3]))
         case "dot":
             g.fillEllipse(in:CGRect(x:x-m.size, y:y-m.size, width:2*m.size, height:2*m.size))
-        case "line":
+        case "line", "area":
             g.setStrokeColor(ink)
             g.setLineWidth(m.size)
             g.move(to:CGPoint(x:x, y:y))
             for i in stride(from:2, to:p.count, by:2) {
                 g.addLine(to:CGPoint(x:p[i], y:CGFloat(h)-p[i+1]))
             }
-            g.strokePath()
+            if m.kind == "area" {
+                g.closePath()
+                g.fillPath()
+            } else {
+                g.strokePath()
+            }
         case "text":
             let name = m.bold == true ? "AppleSDGothicNeo-Bold" : "AppleSDGothicNeo-Medium"
             let font = CTFontCreateWithName(name as CFString, m.size, nil)

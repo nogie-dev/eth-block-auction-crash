@@ -224,10 +224,15 @@ def render(tables, transactions):
     charts = [timeline_chart(tables["figure-1-timeline"]),
               deposit_chart(tables["figure-2-deposits"], transactions),
               competition_chart(tables["figure-3-competition"]), payout_chart(tables["figure-4-payout"])]
+    return render_charts(dict(zip(tables, charts)))
+
+
+def render_charts(named):
+    charts = list(named.values())
     proc = subprocess.run(["/usr/bin/swift", str(Path(__file__).with_name("g3_render.swift"))],
                           input=json.dumps(charts, allow_nan=False).encode(), stdout=subprocess.PIPE,
                           check=True)
     images = json.loads(proc.stdout)
     if len(images) != len(charts):
         raise ValueError("incomplete PNG set")
-    return {k: base64.b64decode(image) for k, image in zip(tables, images)}
+    return {k: base64.b64decode(image) for k, image in zip(named, images)}

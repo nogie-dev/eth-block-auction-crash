@@ -92,3 +92,11 @@ ext-economics:
 
 ext-economics-verify:
 	$(PYTHON) -m src.ext_economics --verify
+
+# Static charts from checked-in evidence. Requires macOS Swift and PyArrow.
+.PHONY: ext-figures ext-figures-verify
+ext-figures:
+	$(PYTHON) -m src.ext_figures
+
+ext-figures-verify:
+	$(PYTHON) -m src.ext_figures --verify
