@@ -1,0 +1,246 @@
+-- Canonical block values and positive direct ETH receipts. No transaction-level exports.
+-- entry = event L1 execution address, remainder = every other destination including creates.
+-- Counts for the ECDF are in ascending event block-number order, including ties.
+WITH b AS (
+    SELECT number AS n,hash AS bh,miner AS fr,gas_used,base_fee_per_gas AS base
+    FROM ethereum.blocks
+    WHERE "date" BETWEEN DATE '2026-11-06' AND DATE '2026-11-07' AND time >= TIMESTAMP '2026-11-06 22:38:49' AND time < TIMESTAMP '2026-11-07 22:38:49'
+), tr AS (
+    SELECT f.block_hash,f.tx_hash,f.trace_address,f.success,f.error,f.value,
+           IF(f.type='suicide',coalesce(f.address,f."from"),f."from") AS src,b.fr
+    FROM ethereum.traces f JOIN b ON f.block_hash=b.bh
+    WHERE f.block_date BETWEEN DATE '2026-11-06' AND DATE '2026-11-07' AND f.block_time >= TIMESTAMP '2026-11-06 22:38:49' AND f.block_time < TIMESTAMP '2026-11-07 22:38:49'
+      AND f.tx_success AND (NOT coalesce(f.success,false) OR f.error IS NOT NULL OR
+            (f.value>0 AND ((f.type='call' AND f.call_type='call') OR f.type IN ('create','suicide'))
+             AND (CASE WHEN f.type='suicide' THEN coalesce(f.refund_address,f."to")
+                       WHEN f.type='create' THEN f.address ELSE f."to" END)=b.fr))
+), paths AS (
+    SELECT *,array_agg(IF(success AND error IS NULL,NULL,trace_address))
+             OVER (PARTITION BY block_hash,tx_hash) AS failures
+    FROM tr
+), dep AS (
+    SELECT block_hash,tx_hash,sum(CAST(value AS decimal(38,0))) AS wei
+    FROM paths
+    WHERE success AND error IS NULL AND src<>fr
+      AND NOT any_match(failures,p -> p IS NOT NULL AND slice(trace_address,1,cardinality(p))=p)
+    GROUP BY 1,2
+), payments AS (
+    SELECT b.n,b.fr,b.gas_used AS block_gas,t.gas_used AS tx_gas,
+           CAST(t.gas_used AS decimal(38,0))*(t.gas_price-b.base) AS priority,
+           d.wei,IF(d.wei>0 AND t."to" IN (
+        0x0000000000d3c71f9d0a31e2f2139da1ca37b599,
+        0x00000f91109c4d0007e90000d9facad5298a0cac,
+        0x00acd5005200e7009beb000000e35e1e002b5565,
+        0x05208eb95846a6c32f4e9e89a137ee5317f3e52c,
+        0x09b4df50c3e2aa81c8e73fd5814d7ae3bbd635ff,
+        0x0ab2e0b0aef4bb6291abbd0e24760cba12b8aec3,
+        0x0b381f169319464115843861194e60f04418b56e,
+        0x0c7e456d79daf167bf6019929fe42f9f7f9850da,
+        0x0c9a3dd6b8f28529d72d7f9ce918d493519ee383,
+        0x0cab9af0ecfc663e55bb850089ebf6af1bbf46de,
+        0x1a0bdb81e2b869709a785125955344239f75ddc4,
+        0x22330d953ae5b6e67cb0251cb55fdaa0f6b00005,
+        0x255f5640c45edd611db6145a7638ad15e845be6b,
+        0x2a3a270877f8ce747fd220659b2d8f8997d1f788,
+        0x2ae6a0609bd5eee96806e80cd13daec3ade7aa3c,
+        0x2b3bb92246b3a516286523f5d740179928fc45e3,
+        0x2f58c31578c6d8cd481d2e49a8e511d42ee54992,
+        0x36331e299247e5d0d3261e1d9852f6e0cffee95c,
+        0x36d2572e326432d80b79ce3f1d404c7154d2237c,
+        0x3a3afa84e98dc97fdc1e4894475a66bd7f3cea79,
+        0x3bf88fcc6ef008df2b2d2bafee3a529652bf5e68,
+        0x41e8e31ee3f52c3b9f5a971c0c7be27950b9732e,
+        0x42180d6de102232fa65f8b62d16d7e5c2154d759,
+        0x43d7e877dfa4bc9c65964dd32e30529af1502a9a,
+        0x4425362d49f5649f48a1ab5d998b26618420b338,
+        0x4767de2b71b8a8935384237ebf9506cca950aa40,
+        0x4a00d2e63732932d00f3005c006141fe85000000,
+        0x5200817264406833f00d19f5c99f4b88c795cd8d,
+        0x523bc938404c4c3aceb6911be1725fdf33cdc8e0,
+        0x5289fe26e15200d168d079879c13b1630d68e3fd,
+        0x54579aec48060bfb66646fa5182b0c69bc83f38d,
+        0x559cedf006cd7753bdc6fcc674611c458c92ce4a,
+        0x5ec72d014d76bed6da4900b0f5b94703c8952811,
+        0x6338afee3ff32599bff2ce3d8b7604bd6d6a41a7,
+        0x69127398f02d2abdefcffa4580cd9584a637493c,
+        0x6b007e69ef0375be6347f7d1a2607e0fa271643e,
+        0x6d14fddf20c92f76ebfc62b41c1fc129cebb030c,
+        0x75984cc09f1afcdd8afcc83911b6b132d7a66976,
+        0x789e3f3cad898948759402b347d1d1e007f93f79,
+        0x7cc79ab7b0b7f45ecf8b52a22a8b50e53d5b3311,
+        0x812a3bef79ac1c31f589db9fd19feee436b8eaf3,
+        0x81463b0f960f247f704377661ec81c1fd65b5128,
+        0x871b243dd3a0f1e1c48921c0c619d9e01594919f,
+        0x910b47bec380a9b85121afd374863a45eb889194,
+        0x911b4d96779511ff47e2c1c2aa1c77085683e2e6,
+        0x9295dceaffe31db39db3ea0d51ab939bbb94928f,
+        0x93c5b86d3fa24176c5b8a9570bc13b4160642af5,
+        0x95e85198e8f28cba099f201adc34237cb329c9e3,
+        0x97306d632c7f78fd9b09995492f8c6b7b7ea3671,
+        0x98a21b062201625bfece632f86eb524e08fc22ef,
+        0x9a86788d69f0096557a70bc14be9cfcfd475b376,
+        0x9de5fdfad142236177af28c18f03c13b4d88827f,
+        0x9fe22930913648a066d83b6d5c3b0057069fabeb,
+        0xa0000470c3e42e9ecc0ddf083cdce04c6c344457,
+        0xa1d7b03f40c33593abb4e7312b77f7ccc9986200,
+        0xa313d5536bd06237ab0493b80f836aff5510dcc6,
+        0xa7d9aa8a4fcdb39427d567ed4692276b4bf08649,
+        0xa8fcef0f8959befccd10060df57e51fad3fb44cc,
+        0xaa700e1ea7dadb5d426fab0b70f88013c2cd13bc,
+        0xae6366f96f90ccec1cd604266955869308d0f17c,
+        0xb3bf69e6abc6fe12dbd6e5013c933a6baf828aa1,
+        0xb75916e964a77faedeec582de84c09b554781080,
+        0xb82aac6aecc9a8edf12345a3b1ec874575da97d4,
+        0xbc034f2327b1d2fc51fe9e197dbc35c17f592672,
+        0xbd32122bad41a09f2405bb374a83877d8245079c,
+        0xbee7497e934d5f956fac391990085eecb4ac352d,
+        0xcb19b762b37e09803e32d4c7b95b4f8cefc70ce0,
+        0xd12810b19b596347a3afac206d3ca65d08594b3f,
+        0xd1c6aca7ea7ed44e1873dafa054c28ceb690c7eb,
+        0xd5032f5ea88cf8b74266ce9419abc841cc4c9660,
+        0xd5fd6d3eeb669dcdd3d8bf78c2745fc920de39ba,
+        0xdaac883cb7b45ef3a44899a5f335575211ef5fa4,
+        0xe2536231fc1512babc8c856ad7499830a936bdd9,
+        0xe31c6ab57f79de7b94277fcd577786ea3c2fdb00,
+        0xe51c5ac675a17948f3caa6b90507725c6adb9721,
+        0xe54598cd08eaf3f5fbbf3378aa3d011d448fccd2,
+        0xe7b0855437d36a29d8ff806d29be78338a35645b,
+        0xf000042d2b48921c234f15d167e7874f594f303e,
+        0xf187dc07da836cf81d303e0f59c1609ec5f82b46,
+        0xf2926bb3c5bccd7364920ffadad1dcfa6347ba4c,
+        0xf87c2f3c4126f64df992c91c7fb508bf19f23dc2,
+        0xf9e1e13eab80074cdb4d6dde0f1c6b7826e7e00a,
+        0xfa653acca123c3d4af1f5f24daf8cf57de963beb,
+        0xfe6e8f41f37e5ae914e830637260d4f222cb91b4
+    ),t."to") AS unit
+    FROM b LEFT JOIN ethereum.transactions t
+      ON b.bh=t.block_hash AND t.block_date BETWEEN DATE '2026-11-06' AND DATE '2026-11-07'
+      AND t.block_time >= TIMESTAMP '2026-11-06 22:38:49' AND t.block_time < TIMESTAMP '2026-11-07 22:38:49'
+    LEFT JOIN dep d ON d.block_hash=t.block_hash AND d.tx_hash=t.hash
+), block_units AS (
+    SELECT n,fr,unit,grouping(unit) AS whole,
+           count(wei) AS paid_tx,coalesce(sum(wei),0) AS direct,
+           coalesce(sum(wei),0)+coalesce(sum(IF(grouping_flag=1,priority,0)),0) AS with_tip,
+           coalesce(sum(wei),0)+coalesce(sum(priority),0) AS amount,
+           coalesce(sum(tx_gas),0)<>max(block_gas) OR count_if(priority IS NULL OR priority<0)>0 AS bad
+    FROM (SELECT *,IF(wei>0,1,0) AS grouping_flag FROM payments)
+    GROUP BY GROUPING SETS ((n,fr),(n,fr,unit))
+), summary AS (
+    SELECT grouping(fr) AS all_fr,fr,whole,unit,min(n) AS first_block,max(n) AS last_block,
+           count(*) AS blocks,sum(paid_tx) AS deposit_tx,sum(direct) AS dep_wei,sum(with_tip) AS dep_plus_tip_wei,
+           sum(amount) AS v_sum_wei,count_if(bad) AS bad_blocks,
+           min(amount) AS v_min_wei,max(amount) AS v_max_wei,
+           IF(grouping(fr)=1 AND whole=1,array_join(ARRAY[
+        count_if(amount <= DECIMAL '25846965996868981'),
+        count_if(amount <= DECIMAL '6246660743279825'),
+        count_if(amount <= DECIMAL '82260595202771724'),
+        count_if(amount <= DECIMAL '4913833265884763298'),
+        count_if(amount <= DECIMAL '39074505079022478'),
+        count_if(amount <= DECIMAL '28709605929785842'),
+        count_if(amount <= DECIMAL '479462975805203711'),
+        count_if(amount <= DECIMAL '7320581440158136042'),
+        count_if(amount <= DECIMAL '33479887566742674'),
+        count_if(amount <= DECIMAL '4387809941568551081'),
+        count_if(amount <= DECIMAL '271508626016388572481'),
+        count_if(amount <= DECIMAL '59214416638649851659'),
+        count_if(amount <= DECIMAL '16535052894592907377'),
+        count_if(amount <= DECIMAL '17764776520929855206'),
+        count_if(amount <= DECIMAL '1365930931047905026'),
+        count_if(amount <= DECIMAL '336148389012064933'),
+        count_if(amount <= DECIMAL '727481453604384742'),
+        count_if(amount <= DECIMAL '390244671968850181'),
+        count_if(amount <= DECIMAL '454163585289367518'),
+        count_if(amount <= DECIMAL '175104025563446677'),
+        count_if(amount <= DECIMAL '182495860657116324'),
+        count_if(amount <= DECIMAL '51829978132817387'),
+        count_if(amount <= DECIMAL '42254786171009381'),
+        count_if(amount <= DECIMAL '124503586735865131'),
+        count_if(amount <= DECIMAL '108283821665096341'),
+        count_if(amount <= DECIMAL '64922271831289769'),
+        count_if(amount <= DECIMAL '61103406604796681'),
+        count_if(amount <= DECIMAL '41936314830911311'),
+        count_if(amount <= DECIMAL '659655119794496512'),
+        count_if(amount <= DECIMAL '311839313567673250'),
+        count_if(amount <= DECIMAL '316379334536773560141'),
+        count_if(amount <= DECIMAL '2497251699100757974'),
+        count_if(amount <= DECIMAL '190194209349391960'),
+        count_if(amount <= DECIMAL '2554823592457117903'),
+        count_if(amount <= DECIMAL '1563370859780941449'),
+        count_if(amount <= DECIMAL '158156268570765226207'),
+        count_if(amount <= DECIMAL '95072474837692989390'),
+        count_if(amount <= DECIMAL '44229485622187727903'),
+        count_if(amount <= DECIMAL '11889409901932364431'),
+        count_if(amount <= DECIMAL '3542165438042977553'),
+        count_if(amount <= DECIMAL '348023047338506319227'),
+        count_if(amount <= DECIMAL '73136189127734237636'),
+        count_if(amount <= DECIMAL '45558930027575195107'),
+        count_if(amount <= DECIMAL '687367117191616772'),
+        count_if(amount <= DECIMAL '91687335434088123168'),
+        count_if(amount <= DECIMAL '85833974298372621053'),
+        count_if(amount <= DECIMAL '151582504055469353410'),
+        count_if(amount <= DECIMAL '35414109966802056179'),
+        count_if(amount <= DECIMAL '55553338569599294424'),
+        count_if(amount <= DECIMAL '38719202988523513181'),
+        count_if(amount <= DECIMAL '29640967781628245963'),
+        count_if(amount <= DECIMAL '75280649567263022574'),
+        count_if(amount <= DECIMAL '783009740637929772'),
+        count_if(amount <= DECIMAL '72116528408027146142'),
+        count_if(amount <= DECIMAL '97461441447057552827'),
+        count_if(amount <= DECIMAL '86856361870244735182'),
+        count_if(amount <= DECIMAL '275029805593850458483'),
+        count_if(amount <= DECIMAL '72302125027916393041'),
+        count_if(amount <= DECIMAL '42654784356083505221'),
+        count_if(amount <= DECIMAL '51551565546777792223'),
+        count_if(amount <= DECIMAL '22126618488277621305'),
+        count_if(amount <= DECIMAL '42870598236977568790'),
+        count_if(amount <= DECIMAL '26105651934611690545'),
+        count_if(amount <= DECIMAL '23032370500159409696'),
+        count_if(amount <= DECIMAL '46832838467548040428'),
+        count_if(amount <= DECIMAL '9161853945473615768'),
+        count_if(amount <= DECIMAL '89862131480620558565'),
+        count_if(amount <= DECIMAL '83462202585119278141'),
+        count_if(amount <= DECIMAL '24471554946352027157'),
+        count_if(amount <= DECIMAL '8592947840597304436'),
+        count_if(amount <= DECIMAL '2478819352844131877'),
+        count_if(amount <= DECIMAL '779396067852749519'),
+        count_if(amount <= DECIMAL '1616954219766188030'),
+        count_if(amount <= DECIMAL '1774657681857159591'),
+        count_if(amount <= DECIMAL '5173492479501393994'),
+        count_if(amount <= DECIMAL '52384273519811189913'),
+        count_if(amount <= DECIMAL '951005581755206659'),
+        count_if(amount <= DECIMAL '1046598093939110408'),
+        count_if(amount <= DECIMAL '836591774892278708'),
+        count_if(amount <= DECIMAL '20484736282712670'),
+        count_if(amount <= DECIMAL '2181322159971276659'),
+        count_if(amount <= DECIMAL '1838895483743386377'),
+        count_if(amount <= DECIMAL '156508512456505191129'),
+        count_if(amount <= DECIMAL '1643997837812042778'),
+        count_if(amount <= DECIMAL '3203937689523352026'),
+        count_if(amount <= DECIMAL '7656012751066729218'),
+        count_if(amount <= DECIMAL '21982942218961193156'),
+        count_if(amount <= DECIMAL '19775940674389142967'),
+        count_if(amount <= DECIMAL '3218225241425425342'),
+        count_if(amount <= DECIMAL '7051961664993524738'),
+        count_if(amount <= DECIMAL '11889679809724106481'),
+        count_if(amount <= DECIMAL '14330877632338754621'),
+        count_if(amount <= DECIMAL '19244023211397287403'),
+        count_if(amount <= DECIMAL '6796358553745988999'),
+        count_if(amount <= DECIMAL '29234165276807731159'),
+        count_if(amount <= DECIMAL '36055882052321962681'),
+        count_if(amount <= DECIMAL '10321529546094890727'),
+        count_if(amount <= DECIMAL '16642801906143657396'),
+        count_if(amount <= DECIMAL '2257980749037720782'),
+        count_if(amount <= DECIMAL '2143954088505119887')
+           ],'|')) AS ecdf_counts
+    FROM block_units
+    WHERE whole=1 OR paid_tx>0
+    GROUP BY GROUPING SETS ((fr,whole,unit),(whole,unit))
+)
+SELECT CASE WHEN all_fr=1 THEN 'all' WHEN whole=1 THEN 'fr'
+            WHEN unit IS NULL THEN 'remainder' ELSE 'entry' END AS scope,
+       fr,unit,first_block,last_block,blocks,deposit_tx,
+       CAST(dep_wei AS varchar) AS dep_wei,CAST(dep_plus_tip_wei AS varchar) AS dep_plus_tip_wei,
+       IF(whole=1,CAST(v_sum_wei AS varchar)) AS v_sum_wei,IF(whole=1,bad_blocks) AS bad_blocks,
+       IF(whole=1,CAST(v_min_wei AS varchar)) AS v_min_wei,IF(whole=1,CAST(v_max_wei AS varchar)) AS v_max_wei,
+       ecdf_counts
+FROM summary WHERE all_fr=0 OR whole=1 ORDER BY 1,2,3
