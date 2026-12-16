@@ -1,4 +1,4 @@
-"""Task 3 feasibility. Inspect canonical-parent bids by relay, retaining raw time semantics."""
+"""Task 3. Reconstruct the two bid books per relay and for the deduplicated observed union."""
 import argparse
 from collections import Counter, defaultdict
 from fractions import Fraction as F
@@ -6,6 +6,7 @@ from statistics import median
 
 from src.ext_evidence import ENTRY, REPORT, TARGETS, emit, verify_day
 from src.ext_market import source
+from src.ext_replay import Archive
 from src.ext_report import eth
 from src.g2_bid_qa import EXTRA, count_times, wei
 from src.g2_bids import batches, matching_parents
@@ -48,6 +49,7 @@ def read_bids(rows):
             raise ValueError("wrong canonical block")
     parts = (b.filter(pc.is_in(b.column("slot"), value_set=selected)) for b in batches(day, EXTRA, grid))
     book, raw, qa, relays = defaultdict(dict), Counter(), Counter(), set()
+    order = 0
     for batch, _ in matching_parents(grid, blocks, (p for p in parts if p.num_rows), qa, relays):
         count_times(batch, qa)
         fields = ("slot", "relay_name", "block_hash", "builder_pubkey", "timestamp_ms", "value")
@@ -55,7 +57,8 @@ def read_bids(rows):
             if not (key and h and ts and ts > 0):
                 raise ValueError("missing bid field")
             raw[s, name] += 1
-            book[s, name][ts - 1000*seconds(s), wei(price), key, h] = None
+            book[s, name].setdefault((ts - 1000*seconds(s), wei(price), key, h), order)
+            order += 1
     if qa["ms_nonpositive"] or qa["wrong_second"] or sum(raw.values()) != qa["matched_parent"]:
         raise ValueError("invalid bid timestamps or parent filter")
     print(day, "Q4", dict(qa), "unique by relay", sum(map(len, book.values())))
@@ -75,7 +78,7 @@ def relay_info(r, name, events, raw, parent):
                 canonical_amount_matches=sum(e[1] == r["delivered_wei"] for e in hits) if hits else None)
 
 
-def summarize(rows, rules, l1):
+def summarize(rows, rules, l1, archive):
     book, raw, relays, blocks = read_bids(rows)
     details, summary = [], []
     for r in rows:
@@ -107,14 +110,17 @@ def summarize(rows, rules, l1):
                             entry_narrow_wei=sum(t["deposit_wei"] for t in txs if t["narrow_l1"]),
                             v_wei=r["v_wei"], pay_wei=r["pay_wei"], ref_wei=r["ref_wei"],
                             delivered_wei=r["delivered_wei"], **m))
+        summary[-1]["representative"] = int(bool(summary[-1]["rule_cases"]) or n == 26559891)
+        archive.add(r, {name: book[s, name.encode()] for name in relays}, summary[-1], info)
     return summary, details
 
 
 def extract():
     event, rules = cases(split_days(load_blocks()))
     txs = source("searcher-l1-txs")
-    summary, details = summarize(event, rules, txs)
-    control, other = summarize([rules[-1]], rules, txs)
+    archive = Archive()
+    summary, details = summarize(event, rules, txs, archive)
+    control, other = summarize([rules[-1]], rules, txs, archive)
     details.extend(other)
     targets = [r for r in summary if r["posthoc"]]
     for r in targets:
@@ -122,7 +128,7 @@ def extract():
               "relays", *(eth(r[k]) for k in ("entry_broad_wei", "v_wei", "pay_wei")))
     print("posthoc", len(targets), "primary unique", sum(r["br_observed_bids"] for r in targets),
           "delta wei", sum(abs(r["br_adopted_wei"] - r["delivered_wei"]) for r in targets))
-    return summary, control, details
+    return summary, control, details, archive
 
 
 def report(summary, control, details):
@@ -132,12 +138,15 @@ def report(summary, control, details):
     recovered = [r for r in selected if r["br_adopted_offset_ms"] is not None
                  and r["br_adopted_wei"] == r["delivered_wei"]]
     total = sum(r["br_observed_bids"] for r in selected)
-    doc = ["# 밀리초 경매 복원 가능성 · 사후 선정 블록\n"]
+    doc = ["# 밀리초 입찰 복원 · 사후 선정 블록과 규칙 사례\n"]
     put = doc.append
     put(f"[브리프](../docs/g3-extension-brief.md)에서 지정한 사후 사례 {len(selected)}개 중 "
         f"{len(recovered)}개에 {main}의 정규 부모 해시와 정규 블록 해시가 일치하는 입찰이 있다. "
         f"정규 부모에 대한 이 릴레이의 중복 제거 후 관측은 {total:,}건이다. "
-        "정규 해시 입찰과 양수 전달값을 wei 단위로 대조했다. 수집된 릴레이별 관측 구간에 한해 밀리초 순서를 재구성할 수 있다.\n")
+        "정규 해시 입찰과 양수 전달값을 wei 단위로 대조했다. 릴레이별 관측 구간에서 가격과 선두 공개키를 복원했다.\n")
+    put("**관측 범위** · Xatu에서 릴레이가 기록한 시각·금액·공개키·해시를 읽었다. "
+        "순서·선두·점유 시간은 계산값이다. 비공개 입찰과 제안자의 선택 시각은 관측되지 않는다. "
+        "블록 확정 후의 V와 입찰의 차이로 빌더 이익을 산출하지 않는다.\n")
     put("## 사후 사례의 관측 범위\n")
     put("릴레이 수는 정규 부모 해시 관측 / 정규 블록 해시 관측 순이다. 나머지 열은 BloXroute Regulated 기준이다. "
         "시각은 슬롯 시작 대비 ms다. 채택은 정규 해시 입찰의 릴레이 기록 시각이다.\n")
@@ -160,26 +169,53 @@ def report(summary, control, details):
     table(doc, ["블록", "채택 시점 공개키", "채택 최고가", "채택 최신가", "시작 최고가", "시작 최신가"],
           [[r["block_number"], r["br_adopted_n_pk"], *(r["br_"+t+"_lc_"+k] for t in ("adopted", "start")
             for k in ("max", "latest"))] for r in selected])
-    put("## 규칙 사례와 재현\n")
+    put("## 관측 구간 전체의 입찰 복원\n")
+    put("각 릴레이의 첫 관측부터 상태를 누적한다. 위 2초 교체 지표는 왼쪽 경계에서 별도로 초기화한다. "
+        "아래 금액은 주 릴레이에서 정규 해시를 기록한 ms가 끝날 때의 선두 가격이다. "
+        "하향 갱신은 같은 공개키가 직전보다 낮은 가격을 기록한 횟수다.\n")
+    table(doc, ["블록", "누적 최고가 ETH", "최신가 선두 ETH", "전체 교체 · 최고", "전체 교체 · 최신", "하향 갱신", "릴레이 합집합 건수"],
+          [[r["block_number"], eth(r["br_adopted_top_wei"]), eth(r["br_adopted_latest_top_wei"]),
+            r["br_full_lc_max"], r["br_full_lc_latest"], r["br_lower_updates"], r["cross_relay_distinct"]]
+           for r in selected])
+    put("[복원 기록 Parquet](../data/derived/auction-bids.parquet)는 블록·릴레이 안에서 `event_index` 순이다. "
+        "원래 UTC 밀리초와 슬롯 대비 시차, 입찰한 키와 금액, 두 규칙별 선두 키와 선두 금액을 보관한다. "
+        "`cross_relay`는 중복을 제거한 수집 릴레이 합집합이다. 실제 릴레이 행과 합산하지 않는다. "
+        "[공개키별 통계](../data/derived/auction-builder-metrics.csv)의 선두 시간은 다음 기록까지의 간격을 더한 값이다. "
+        "마지막 기록 이후로는 연장하지 않는다.\n")
+    put("## 대표 사례 선정\n")
     put(f"사건 집중 구간 중 주 릴레이에 채택 시각이 있는 {len(summary)}개 블록에서 G1은 V 최대, G2는 확인된 Pay 최대, "
         "G3은 V 중앙값에 가장 가까운 블록이다. G3 동률은 블록 번호가 작은 것을 택한다. "
         "G4는 비교 4주 집중 구간 중 채택 시각이 있는 블록의 V 최댓값이다.\n")
     table(doc, ["규칙", "날짜 UTC", "블록", "사후 사례와 중복", "V (ETH)", "채택 ms"],
           [[r["rule_cases"], r["date_utc"], r["block_number"], "예" if r["posthoc"] else "아니요",
             eth(r["v_wei"]), r["br_adopted_offset_ms"]] for r in summary+control if r["rule_cases"]])
+    put("대표 사례는 [동결 규칙](g3-extension-methodology.md)의 G1–G4를 먼저 채웠다. "
+        "다섯 번째는 브리프가 G1과 짝지어 비교하도록 지정한 사후 사례 26559891이다. "
+        "26559865와 26559897은 사후 사례와 규칙 사례에 동시에 속한다. 표본은 전체 경매를 대표하지 않는다.\n")
+    for r in summary + control:
+        if not (r["posthoc"] or r["rule_cases"]):
+            continue
+        n = r["block_number"]
+        caption = " · ".join(filter(None, (str(n), "사후 선정" if r["posthoc"] else "", r["rule_cases"],
+                                             "대표 사례" if r["representative"] else "")))
+        put(f"### {caption}\n\n![{caption}의 릴레이별 밀리초 복원](figures/auction-{n}.png)\n")
+    put("## 재현과 검증\n")
     put("[사건 요약](../data/derived/auction-summary.csv) · [비교 사례](../data/derived/auction-control.csv) · "
         "[릴레이별 입찰 범위](../data/derived/auction-relay-coverage.csv) · [원장](../data/provenance.md)\n")
     put("기존 Xatu 입찰 원본에서 슬롯·정규 부모를 대조하고 릴레이·슬롯·부모 해시·블록 해시·공개키·금액·timestamp_ms로 "
         "중복을 제거했다. 릴레이 간 중복 제거 건수만 슬롯·블록 해시·공개키·금액별 최초 시각을 사용했다. "
         "미관측은 경쟁 부재를 뜻하지 않는다. 공개키 수는 운영자 수로 환산하지 않았다. "
         "전체 경매, 제안자 선택 시각, 비공개 주문은 식별할 수 없다.\n")
-    put("```sh\nmake ext-auction\nmake ext-auction-verify\nmake check\n```\n")
+    put("원본과 고정 PyArrow 환경에서 표를 재생성한다. 그림은 경제 분석 표를 생성한 뒤 macOS Swift로 그린다.\n")
+    put("```sh\nmake ext-auction\nmake ext-auction-verify\nmake ext-economics\nmake ext-figures\nmake ext-figures-verify\nmake check\n```\n")
     return "\n".join(doc)
 
 
 def build():
-    summary, control, details = extract()
+    summary, control, details, archive = extract()
     return {DERIVED/"auction-summary.csv": csv_bytes(summary), DERIVED/"auction-control.csv": csv_bytes(control),
+            DERIVED/"auction-bids.parquet": archive.finish(),
+            DERIVED/"auction-builder-metrics.csv": csv_bytes(archive.stats),
             DERIVED/"auction-relay-coverage.csv": csv_bytes(details),
             REPORT/"auction-microstructure.md": report(summary, control, details).encode()}
 

@@ -31,7 +31,7 @@ def emit(files, check):
         else:
             path.write_bytes(body)
         print("verified" if check else "generated", path.name, body.count(b"\n") - 1 if path.suffix == ".csv"
-              else "md", sha256(body).hexdigest())
+              else f"{len(body)} B", sha256(body).hexdigest())
 
 
 def verify_day(day, chunks):
