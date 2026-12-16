@@ -54,3 +54,11 @@ g3-results:
 
 g3-results-verify:
 	$(PYTHON) -m src.g3_results --verify
+
+# G3 extension. Offline only. The evidence step reads the archived execution partitions.
+.PHONY: ext-evidence ext-evidence-verify
+ext-evidence:
+	$(PYTHON) -m src.ext_evidence
+
+ext-evidence-verify:
+	$(PYTHON) -m src.ext_evidence --verify
