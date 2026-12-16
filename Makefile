@@ -70,3 +70,10 @@ ext-market:
 
 ext-market-verify:
 	$(PYTHON) -m src.ext_market --verify
+
+.PHONY: ext-auction ext-auction-verify
+ext-auction:
+	$(PYTHON) -m src.ext_auction
+
+ext-auction-verify:
+	$(PYTHON) -m src.ext_auction --verify
