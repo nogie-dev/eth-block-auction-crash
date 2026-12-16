@@ -12,7 +12,7 @@ from src.g2_xatu import BEACON, DAILY, DAYS, DELIVERED, EVENT, EXECUTION, RAW, X
 from src.g3_chain import metadata, window
 from src.g3_execution import (BASE, TRACE, Accounting, batches, headers, logs, normalized, records,
                               traces, transactions)
-from src.g3_flows import ALLOWLIST, reverted, rules
+from src.g3_flows import ALLOWLIST, effective_price, reverted, rules
 from src.g3_inputs import HEAD, execution_path
 from src.g3_supplement import ALLOWLIST_SHA, tagged
 from src.g3_windows import DERIVED, ETH, ROOT, csv_bytes, load_blocks, select, split_days
@@ -154,7 +154,48 @@ def evidence(block, txs):
                    deposit_sources="|".join(sorted(a.decode() for a in senders[h])), **tagged(block, h))
 
 
-def execute_chunk(chunk, rows, hits, frozen=None):
+def payment_evidence(chunk, accounts, txs, payments, extras):
+    """U1 union U2. Recheck all priority fees against U3 before exporting the subset."""
+    protocols = {a for a, _ in rules()}
+    for batch in batches(HEAD, chunk, accounts, ("block_number", "extra_data")):
+        for n, extra in records(batch):
+            extras.append(dict(block_number=n, extra_data=extra.decode() if extra else ""))
+    wanted = {h for b in accounts.values() for h in b.by_tx}
+    wanted.update(h for b in accounts.values() for h, tags in b.tags.items() if "broad_l1" in tags)
+    created = {h for h in wanted if not txs[h][3]}
+    addresses = {}
+    if created:
+        import pyarrow.compute as pc
+        fields = ("block_number", "transaction_hash", "trace_address", "result_address")
+        for batch in batches(EXECUTION[1], chunk, accounts, fields):
+            for _, h, _, addr in records(batch.filter(pc.is_null(batch.column("trace_address")))):
+                if h in created:
+                    addresses[h] = addr.lower()
+    total = Counter()
+    fields = BASE + ("gas_used", "gas_price", "transaction_type", "max_fee_per_gas", "max_priority_fee_per_gas")
+    for batch in batches(EXECUTION[0], chunk, accounts, fields):
+        for n, idx, h, gas, price, typ, cap, tip in records(batch):
+            block = accounts[n]
+            base = block.row["base_fee_per_gas_wei"]
+            p = gas * (effective_price(price, typ, cap, tip, base) - base)
+            total[n] += p
+            if h not in wanted:
+                continue
+            sender, to = txs[h][2:4]
+            if to in protocols:
+                unit, kind = sender, "direct"
+            elif to:
+                unit, kind = to, "contract"
+            else:
+                unit, kind = addresses[h], "create"
+            payments.append(dict(block_number=n, tx_index=idx, tx_hash=h.decode(), unit_type=kind,
+                                 unit_address=unit.decode(), deposit_wei=block.by_tx[h], p_wei=p))
+            wanted.remove(h)
+    if wanted or any(total[n] != b.row["p_wei"] for n, b in accounts.items()):
+        raise ValueError("missing transaction or inconsistent priority fee")
+
+
+def execute_chunk(chunk, rows, hits, frozen=None, supplements=None):
     accounts = {r["block_number"]: Accounting(r) for r in rows}
     headers(chunk, accounts)
     txs = transactions(chunk, accounts, {})
@@ -174,6 +215,8 @@ def execute_chunk(chunk, rows, hits, frozen=None):
                     raise ValueError(f"frozen mismatch {r['block_number']} {k}")
             entries.extend(evidence(block, txs))
     paths = safe_paths(chunk, hits, accounts, txs)
+    if supplements is not None:
+        payment_evidence(chunk, accounts, txs, *supplements)
     print(chunk, "blocks", len(rows), "L1", len(entries), "Safe paths", len(paths), dict(qa), flush=True)
     return entries, paths
 
@@ -249,7 +292,7 @@ def build():
     days = split_days(load_blocks())
     prior, available, reference, historic_paths = historic()
     coverage = list(safe_coverage(REFERENCE, prior, available, reference, historic_paths))
-    entries, paths = [], []
+    entries, paths, payments, extras = [], [], [], []
     for day in (EVENT, *DAYS[:-1]):
         day_rows = days[str(day)]
         frozen = {r["block_number"]: r for r in day_rows}
@@ -264,7 +307,7 @@ def build():
             part = [r for r in rows.values() if chunk <= r["block_number"] < chunk+1000]
             nums = [n for n in focus if chunk <= n < chunk+1000]
             hits = scan_safe(chunk, nums) if day == EVENT and nums else {}
-            txs, observed = execute_chunk(chunk, part, hits, frozen)
+            txs, observed = execute_chunk(chunk, part, hits, frozen, (payments, extras))
             entries.extend(txs)
             paths.extend(observed)
         if day == EVENT:
@@ -278,7 +321,9 @@ def build():
         if any(str(all_l1[h][k]) != v for k, v in r.items()):
             raise ValueError(f"G3 receipt or tag mismatch at {h}")
     results = {"searcher-l1-txs": entries, "searcher-safe-paths": historic_paths+paths,
-               "searcher-safe-coverage": coverage}
+               "searcher-safe-coverage": coverage,
+               "searcher-payments": sorted(payments, key=lambda p: (p["block_number"], p["tx_index"])),
+               "searcher-block-extra": sorted(extras, key=lambda p: p["block_number"])}
     for name, records_out in results.items():
         print(name, len(records_out))
     return {DERIVED / f"{k}.csv": csv_bytes(v) for k, v in results.items()}

@@ -13,8 +13,10 @@ from src.g3_windows import DERIVED, ETH, SCOPES, csv_bytes, divided, load_blocks
 # Byte-identical extracts from make ext-evidence-verify.
 EVIDENCE = {"searcher-l1-txs": "bdc538eade8c2f4a96e08c688522c6f117ec13df8ba5489fab3789956f83a6c0",
             "searcher-safe-paths": "b87eebceb4c4cc4c2cc7e99ce6f6dc2b8bb0faf00278b212934b96bb078a94c9",
-            "searcher-safe-coverage": "1c54603a159a5aa94a8c686408754b264487dae731a1c69b0fdb35fe518370c1"}
-LEFT, RIGHT = "entry_contract", "fee_recipient"
+            "searcher-safe-coverage": "1c54603a159a5aa94a8c686408754b264487dae731a1c69b0fdb35fe518370c1",
+            "searcher-payments": "4e86879ee24014faaaf36945cd050be7900a6806569019623cf1636bb3b02f3a",
+            "searcher-block-extra": "b668130ce37d742520ca1532caf6f2a81f7730c8276f1eb3c228afd6e9bb7dca"}
+LEFT, RIGHT = "unit_address", "fee_recipient"
 
 
 def source(name):
@@ -22,7 +24,7 @@ def source(name):
     if sha256(path.read_bytes()).hexdigest() != EVIDENCE[name]:
         raise ValueError(f"unverified evidence: {name}")
     with path.open() as stream:
-        return [{k: int(v) if v.lstrip("-").isdigit() else v for k, v in row.items()}
+        return [{k: int(v) if k != "trace_path" and v.lstrip("-").isdigit() else v for k, v in row.items()}
                 for row in csv.DictReader(stream)]
 
 
@@ -37,10 +39,11 @@ def concentration(values):
     """HHI and uncorrected Gini. Keep active addresses with observed zero payments."""
     total, n = sum(values), len(values)
     if not total:
-        return dict.fromkeys(("top1", "top3", "top5", "hhi", "gini"))
+        return dict.fromkeys(("top1", "top3", "top5", "hhi", "effective_n", "gini"))
     ordered = sorted(values, reverse=True)
+    squares = sum(x*x for x in ordered)
     return dict(top1=F(ordered[0], total), top3=F(sum(ordered[:3]), total), top5=F(sum(ordered[:5]), total),
-                hhi=F(sum(x*x for x in ordered), total*total),
+                hhi=F(10000*squares, total*total), effective_n=F(total*total, squares),
                 gini=F(sum((n-1-2*i)*x for i, x in enumerate(ordered)), n*total))
 
 
@@ -50,9 +53,11 @@ def amount(rows):
 
 def measure(rows):
     gross = amount(rows)
+    p = sum(t["p_wei"] for t in rows)
     return dict(l1_tx=len(rows), positive_tx=sum(t["deposit_wei"] > 0 for t in rows),
                 blocks=len({t["block_number"] for t in rows}), senders=len({t["tx_from"] for t in rows}),
                 deposit_wei=gross, deposit_eth=Decimal(gross)/ETH,
+                p_wei=p, tip_wei=gross+p, tip_eth=Decimal(gross+p)/ETH,
                 entry_sent_wei=sum(t["entry_sent_wei"] for t in rows))
 
 
@@ -82,9 +87,24 @@ def key_strata(txs):
     return result
 
 
+def distribution(groups):
+    result = {}
+    for metric, weights in (("deposit", [amount(g) for g in groups.values()]),
+                            ("tip", [sum(t["deposit_wei"]+t["p_wei"] for t in g) for g in groups.values()]),
+                            ("tx", [len(g) for g in groups.values()]),
+                            ("blocks", [len({t["block_number"] for t in g}) for g in groups.values()])):
+        result.update({f"{k}_{metric}": v for k, v in concentration(weights).items()})
+    return result
+
+
+def tip(txs):
+    return sum(t["deposit_wei"]+t["p_wei"] for t in txs)
+
+
 def aggregate(out, context, blocks, txs):
     contracts = grouped(txs, LEFT)
     fr_txs = grouped(txs, RIGHT)
+    fr_blocks = grouped(blocks, RIGHT)
     total = amount(txs)
     scope = context["definition"]
     if (total != sum(b[scope+"_l1_dep_wei"] for b in blocks) or
@@ -92,35 +112,57 @@ def aggregate(out, context, blocks, txs):
         raise ValueError(f"frozen L1 mismatch: {context}")
     stats = dict(**context, canonical_blocks=len(blocks), **measure(txs), contracts=len(contracts),
                  fee_recipients=len(fr_txs))
-    for metric, weights in (("deposit", [amount(g) for g in contracts.values()]),
-                            ("tx", [len(g) for g in contracts.values()])):
-        stats.update({f"{k}_{metric}": v for k, v in concentration(weights).items()})
+    stats.update(distribution(contracts))
     out["searcher-concentration"].append(stats)
+    if context["window"] == "event" and context["period"] == "focus":
+        peak_tx = max(txs, key=lambda t: t["deposit_wei"])
+        peak_block = max(grouped(txs, "block_number").values(), key=amount)[0]["block_number"]
+        for field, omit in (("tx_hash", peak_tx["tx_hash"]), ("block_number", peak_block)):
+            remaining = [r for r in txs if r[field] != omit]
+            subset = grouped(remaining, LEFT)
+            out["searcher-concentration-sensitivity"].append(dict(
+                **context, omitted_field=field, omitted_value=omit, units=len(subset),
+                **measure(remaining), **distribution(subset)))
 
     for entry, group in sorted(contracts.items(), key=lambda item: (-amount(item[1]), item[0])):
-        left = dict(**context, entry_contract=entry, **measure(group))
+        identity = dict(unit_address=entry, unit_type="|".join(sorted({t["unit_type"] for t in group})),
+                        entry_contract="|".join(sorted({t["entry_contract"] for t in group})))
+        left = dict(**context, **identity, **measure(group))
         positions = [r["tx_index"] for r in group]
         edges = grouped(group, RIGHT)
         out["searcher-contract-metrics"].append(dict(
             **left, fee_recipients=len(edges), tx_share=divided(len(group), len(txs)),
             deposit_share=divided(amount(group), total), first_tx=positions.count(0),
             median_tx_index=median([F(i) for i in positions]),
-            mean_position=mean(F(r["tx_index"]+1, r["block_tx_count"]) for r in group)))
+            mean_position=mean(F(r["tx_index"], r["block_tx_count"]-1) for r in group)))
         out["searcher-builder-relationships"].append(dict(**left, **partner_metrics(group, RIGHT)))
         for fr, edge in sorted(edges.items()):
+            baseline = F(len(fr_blocks[fr]), len(blocks))
             out["searcher-builder-matrix"].append(dict(
-                **context, entry_contract=entry, fee_recipient=fr, **measure(edge),
+                **context, **identity, fee_recipient=fr, **measure(edge),
+                fr_block_share=baseline, random_all_to_fr=format(float(baseline**len(group)), ".15e"),
+                c4_tx=sum(t["block_class"] == "C4" for t in edge),
+                c4_wei=amount([t for t in edge if t["block_class"] == "C4"]),
                 share_of_entry_tx=F(len(edge), len(group)), share_of_fr_tx=F(len(edge), len(fr_txs[fr])),
                 share_of_entry_deposit=divided(amount(edge), amount(group)),
+                share_of_entry_tip=divided(tip(edge), tip(group)),
+                share_of_fr_tip=divided(tip(edge), tip(fr_txs[fr])),
                 share_of_fr_l1_deposit=divided(amount(edge), amount(fr_txs[fr])), **key_strata(edge)))
 
-    for fr, cohort in sorted(grouped(blocks, RIGHT).items()):
+    for fr, cohort in sorted(fr_blocks.items()):
         group = fr_txs[fr]
         gross = sum(r["dep_wei"] for r in cohort)
         if amount(group) != sum(r[scope+"_l1_dep_wei"] for r in cohort):
             raise ValueError(f"FR mismatch {fr}")
+        missing = sum(b["block_class"] == "C4" for b in cohort)
+        keys = {k for b in cohort for k in (b["delivery_pubkeys"] or "").split("|") if k}
         out["builder-dependency"].append(dict(
             **context, fee_recipient=fr, canonical_blocks=len(cohort), fr_deposit_wei=gross,
+            fr_block_share=F(len(cohort), len(blocks)), c4_blocks=missing,
+            fr_role="unconfirmed" if missing == len(cohort) else "mixed" if missing else "delivery_observed",
+            c4_l1_wei=amount([r for r in group if r["block_class"] == "C4"]),
+            pubkey_count=len(keys), pubkeys="|".join(sorted(keys)),
+            extra_data="|".join(sorted({b["extra_data"] for b in cohort if b["extra_data"]})),
             **measure(group), l1_share_of_fr_deposit=divided(amount(group), gross),
             **partner_metrics(group, LEFT)))
 
@@ -128,7 +170,7 @@ def aggregate(out, context, blocks, txs):
 def labels(txs, safe_paths):
     roles = defaultdict(set)
     for t in txs:
-        for field in (LEFT, RIGHT, "tx_from", "deposit_sources"):
+        for field in ("entry_contract", RIGHT, "tx_from", "deposit_sources"):
             for address in t[field].split("|"):
                 if address:
                     roles[address].add(field)
@@ -138,17 +180,39 @@ def labels(txs, safe_paths):
             if address:
                 roles[address].add("intermediary")
     roles[SAFE].add("observed_destination")
-    return [dict(address=a, observed_fields="|".join(sorted(v)), operator="Unknown",
+    return [dict(address=a, observed_fields="|".join(sorted(v)), operator="Unknown", grade="U",
                  label_status="pending_dune", attribution="unverified") for a, v in sorted(roles.items())]
 
 
-def tables(txs, paths, days):
+def tables(txs, paths, days, payments, extras):
     out = defaultdict(list)
+    indexed = {t["tx_hash"]: t for t in payments}
+    if len(indexed) != len(payments):
+        raise ValueError("duplicate transaction in U1 + U2")
+    for t in txs:
+        pay = indexed[t["tx_hash"]]
+        if any(pay[k] != t[k] for k in ("block_number", "tx_index", "deposit_wei")):
+            raise ValueError("U1 payment mismatch")
+        t.update(pay)
+    metadata = {e["block_number"]: e["extra_data"] for e in extras}
+    paid = grouped([p for p in payments if p["deposit_wei"] > 0], "block_number")
     day_txs = grouped(txs, "date_utc")
     for date, rows in days.items():
+        for b in rows:
+            n = b["block_number"]
+            b["extra_data"] = metadata[n]
+            if len(paid[n]) != b["dep_tx_count"] or amount(paid[n]) != b["dep_wei"]:
+                raise ValueError(f"U2 deposit mismatch at {n}")
         for period in ("focus", "full"):
             blocks = select(rows, period)
             sample = select(day_txs[date], period)
+            u2 = [p for b in blocks for p in paid[b["block_number"]]]
+            units = grouped(u2, LEFT)
+            out["searcher-u2-comparison"].append(dict(
+                date_utc=date, period=period, window=rows[0]["window"], units=len(units), tx=len(u2),
+                deposit_wei=amount(u2), tip_wei=tip(u2), u3_tx=sum(b["tx_count"] for b in blocks),
+                u3_p_wei=sum(b["p_wei"] for b in blocks), u3_tip_wei=sum(b["v_wei"] for b in blocks),
+                **distribution(units)))
             for scope in SCOPES:
                 ctx = dict(date_utc=date, window=rows[0]["window"], period=period, definition=scope)
                 aggregate(out, ctx, blocks, [t for t in sample if t[scope+"_l1"]])
@@ -158,9 +222,9 @@ def tables(txs, paths, days):
 
 def build():
     from src.ext_report import reports
-    txs, paths, coverage = [source(name) for name in EVIDENCE]
+    txs, paths, coverage, payments, extras = [source(name) for name in EVIDENCE]
     days = split_days(load_blocks())
-    out = tables(txs, paths, days)
+    out = tables(txs, paths, days, payments, extras)
     for r in out["searcher-contract-metrics"]:
         if r["entry_contract"] == ENTRY and r["window"] == "event" and r["period"] == "focus":
             print(r["definition"], r["l1_tx"], r["blocks"], r["senders"], r["fee_recipients"],

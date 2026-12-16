@@ -14,7 +14,8 @@ def read(name):
 class MarketTests(unittest.TestCase):
     def test_concentration_including_zero(self):
         self.assertEqual(concentration([1, 0])["gini"], F(1, 2))
-        self.assertEqual(concentration([4, 4])["hhi"], F(1, 2))
+        self.assertEqual(concentration([4, 4])["hhi"], 5000)
+        self.assertEqual(concentration([4, 4])["effective_n"], 2)
         for x in ([], [0, 0]):
             self.assertTrue(all(v is None for v in concentration(x).values()))
         ties = partner_metrics([dict(fr=k, deposit_wei=1) for k in ("b", "a")], "fr")
@@ -35,15 +36,29 @@ class MarketTests(unittest.TestCase):
                 self.assertEqual(int(edge[key]), sum(int(edge[group+"_key_"+suffix])
                                                      for group in ("single", "multiple", "none")))
         for name, dims in [("searcher-concentration", keys),
-                           ("searcher-contract-metrics", keys+("entry_contract",)),
-                           ("searcher-builder-relationships", keys+("entry_contract",)),
+                           ("searcher-contract-metrics", keys+("unit_address",)),
+                           ("searcher-builder-relationships", keys+("unit_address",)),
                            ("builder-dependency", keys+("fee_recipient",))]:
             grouped = defaultdict(list)
             for row in edges:
                 grouped[tuple(row[k] for k in dims)].append(row)
             for row in read(name):
                 group = grouped.pop(tuple(row[k] for k in dims), [])
-                for field in ("deposit_wei", "entry_sent_wei", "l1_tx", "positive_tx"):
+                for field in ("deposit_wei", "entry_sent_wei", "p_wei", "tip_wei", "l1_tx", "positive_tx"):
                     self.assertEqual(sum(int(x[field]) for x in group), int(row[field]))
             self.assertFalse(grouped)
         self.assertEqual({r["operator"] for r in read("searcher-labels")}, {"Unknown"})
+
+    def test_u2_and_u3_denominators(self):
+        from src.g3_windows import load_blocks, select, split_days
+        days = split_days(load_blocks())
+        for r in read("searcher-u2-comparison"):
+            sample = select(days[r["date_utc"]], r["period"])
+            for key, block_key in (("deposit_wei", "dep_wei"), ("tx", "dep_tx_count"),
+                                   ("u3_tx", "tx_count"), ("u3_p_wei", "p_wei"), ("u3_tip_wei", "v_wei")):
+                self.assertEqual(int(r[key]), sum(b[block_key] for b in sample))
+            self.assertLessEqual(int(r["tip_wei"]), int(r["u3_tip_wei"]))
+        for r in read("searcher-contract-metrics"):
+            self.assertTrue(0 <= F(r["mean_position"]) <= 1)
+        for p in read("searcher-payments"):
+            self.assertRegex(p["unit_address"], "^0x[0-9a-f]{40}$")

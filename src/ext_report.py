@@ -2,6 +2,7 @@
 from collections import Counter
 from decimal import Decimal
 from fractions import Fraction as F
+from statistics import mean
 
 from src.ext_evidence import ENTRY, SAFE
 from src.g3_report import table
@@ -50,7 +51,8 @@ def market_report(out):
     put = doc.append
     put("**사건 집중 구간**은 [기준점](../docs/g1-event-freeze.md) 2026-12-04 22:48:49 UTC 전후 10분이다. "
         "표본은 정규 블록의 L1 거래 전체다. 각 거래를 [선행 코드](../prior-2025-1010/deepen.py#L88)의 "
-        "최상위 목적지 `tx.to`로 묶었다. 실행 주소는 관측 단위다. 주소별 운영자 수나 Searcher 수는 미확정이다.\n")
+        "최상위 목적지 `tx.to`로 묶었다. 허용 프로토콜 직접 호출은 송신 주소, 생성 거래는 생성 주소를 쓴다. "
+        "원래 목적지는 거래 표에 남겼다. 공용 인프라 라벨 검증과 사업자 귀속은 보류했다.\n")
     put("## 주요 실행 주소 재검증\n")
     put(f"대상은 `{ENTRY}`다. [브리프의 예비치](../docs/g3-extension-brief.md)와 같은 자릿수에서 대조했다. "
         "직접 입금은 같은 거래에서 블록 수수료 수취 주소(FR)에 도착한 성공한 ETH 이체의 합이다. "
@@ -73,8 +75,9 @@ def market_report(out):
     put("L1은 허용 주소와 topic0이 일치하는 청산 실행 이벤트가 나온 거래다. 같은 거래는 여러 이벤트가 있어도 한 번만 센다. "
         "좁은 정의는 Aave V3 Core와 Comet USDC·USDT다. 날짜별로 동일 UTC 시각을 적용했다. "
         "시간 구간은 시작 포함, 끝 제외다. 집중과 전체 구간, 두 정의는 각각 따로 계산한다.\n")
-    put("점유율의 분모는 같은 날짜·구간·정의의 거래 수 또는 L1 거래의 FR 직접 입금액이다. "
-        "HHI는 주소별 점유율의 제곱합이며 0–1 척도다. 지니계수는 주소 쌍별 절대차 합을 주소 수 × 총량 × 2로 나눈 값이다. "
+    put("아래 표는 청산 실행 거래(U1)의 관측 범위다. 상위 주소 비중은 L1 거래의 FR 직접 입금액 기준이다. "
+        "HHI는 백분율 점유율의 제곱합이며 0–10,000 척도다. 유효 단위 수는 10,000 ÷ HHI다. "
+        "블록 기준 점유율의 분모는 각 주소가 등장한 블록 수의 합이다. 지니계수는 주소 쌍별 절대차 합을 주소 수 × 총량 × 2로 나눈 값이다. "
         "L1 거래가 있고 입금액이 0인 주소를 포함했다. 분모가 0이면 —로 표시한다.\n")
     for period, label in (("focus", "집중 ±10분"), ("full", "전체 ±60분")):
         put(f"### {label}\n")
@@ -83,9 +86,25 @@ def market_report(out):
                 pct(r["top1_deposit"]), pct(r["top3_deposit"]), dec(r["hhi_deposit"]),
                 dec(r["gini_deposit"]), dec(r["hhi_tx"])]
                for r in out["searcher-concentration"] if r["period"] == period])
+    put("## 평시 비교와 표본 점검\n")
+    put("평시 비교는 청산 여부와 무관하게 FR에 직접 입금한 거래 전체(U2)를 쓴다. "
+        "각 비교일에서 계산한 뒤 네 주를 같은 가중치로 평균했다. 대괄호는 주별 최솟값과 최댓값이다. "
+        "Dep는 직접 입금이며 Tip은 Dep와 거래별 우선순위 수수료의 합이다. 전체 거래(U3)의 Tip 합계는 V다.\n")
+    data = []
+    for period, label in (("focus", "집중"), ("full", "전체")):
+        event, *controls = [r for r in out["searcher-u2-comparison"] if r["period"] == period]
+        for key, name in (("tx", "U2 거래"), ("units", "U2 주소"), ("hhi_deposit", "U2 Dep HHI"),
+                          ("hhi_tip", "U2 Tip HHI"), ("gini_deposit", "U2 Dep 지니"), ("u3_tx", "U3 거래")):
+            values = [F(r[key]) for r in controls]
+            data.append([label, name, f"{float(event[key]):,.4f}", f"{float(mean(values)):,.4f}",
+                         f"[{float(min(values)):,.4f}–{float(max(values)):,.4f}]"])
+    table(doc, ["구간", "지표", "사건", "비교 평균", "비교 범위"], data)
+    put("[거래별 Dep·수수료](../data/derived/searcher-payments.csv) · "
+        "[주별 U2 비교와 U3 분모](../data/derived/searcher-u2-comparison.csv) · "
+        "[집중 구간 L1 입금 최대 거래 또는 최대 블록 제외](../data/derived/searcher-concentration-sensitivity.csv)\n")
     put("## 사건 집중 구간의 입금 상위 실행 주소\n")
     put("입금액 내림차순, 동액은 주소 오름차순이다. 위치는 정규 블록의 0부터 시작하는 거래 인덱스다. "
-        "상대 위치는 (인덱스 + 1) ÷ 블록 전체 거래 수의 거래별 산술평균이다.\n")
+        "상대 위치는 인덱스 ÷ (블록 전체 거래 수 − 1)의 거래별 산술평균이다.\n")
     table(doc, ["정의", "실행 주소", "거래", "블록", "입금 ETH", "입금 비중", "첫 거래 수", "위치 중앙값", "평균 상대 위치"],
           [[KR[scope], short(t["entry_contract"]), t["l1_tx"], t["blocks"], eth(t["deposit_wei"]),
             pct(t["deposit_share"]), t["first_tx"], float(t["median_tx_index"]), pct(t["mean_position"])]
@@ -96,6 +115,8 @@ def market_report(out):
         "[FR 관계와 Safe 경로](searcher-builder-relationship.md)\n")
     put("거래·주소·경로는 관측값이고 순위·점유율·위치는 계산값이다. 사업자 귀속은 라벨 대조 전까지 Unknown이다. "
         "실행 주소의 운영 주체, 비공개 주문 경로, 장외 거래는 이 표에서 식별할 수 없다.\n")
+    put("**방법 기록** · Fable의 방법론 초안(커밋 `9bfd634` §3–4)에 맞춰 예비 표의 HHI 단위와 정규화 위치를 통일했다. "
+        "라벨 검증 전 주소 단위 예비 집계다. 공용 주소 조정, 사업자 단위 비교와 집중도 범위는 미확정이다.\n")
     put(REPRO)
     return "\n".join(doc)
 
@@ -169,10 +190,15 @@ def reports(days, out, txs, paths, coverage):
     put("## 주요 실행 주소의 상대 FR\n")
     put(f"실행 주소는 `{ENTRY}`다. 행 비중은 해당 실행 주소의 전체 L1 입금, 열 비중은 해당 FR의 전체 L1 입금이 분모다. "
         "입금액은 우선순위 수수료를 제외했다. 송신 주소와 블록은 쌍별로 중복될 수 있다.\n")
-    table(doc, ["정의", "FR", "거래", "양수", "블록", "송신 주소", "입금 ETH", "행 비중", "열 비중"],
+    table(doc, ["정의", "FR", "거래", "양수", "블록", "송신 주소", "입금 ETH", "Tip ETH", "행 비중", "열 비중", "FR 블록 비중"],
           [[KR[scope], short(e["fee_recipient"]), e["l1_tx"], e["positive_tx"], e["blocks"], e["senders"],
-            eth(e["deposit_wei"]), pct(e["share_of_entry_deposit"]), pct(e["share_of_fr_l1_deposit"])]
+            eth(e["deposit_wei"]), eth(e["tip_wei"]), pct(e["share_of_entry_deposit"]),
+            pct(e["share_of_fr_l1_deposit"]), pct(e["fr_block_share"])]
            for scope in SCOPES for e in focus(out, "searcher-builder-matrix", scope) if e["entry_contract"] == ENTRY])
+    put("Tip은 입금과 우선순위 수수료의 합이다. 행렬의 `random_all_to_fr`은 각 거래를 독립적으로 블록에 균등 배정할 때 "
+        "그 행의 모든 거래가 해당 FR에 포함될 계산상 확률이다. FR 블록 점유율을 행의 거래 수만큼 거듭제곱했다. "
+        "실제 제출 확률이나 검정 결과로 사용하지 않는다. C4의 FR 역할은 미확정이며 건수·금액을 별도 열에 남겼다. "
+        "[블록의 extra_data](../data/derived/searcher-block-extra.csv)와 공개키는 운영자 귀속에 사용하지 않았다.\n")
     put("## FR별 입금 구조\n")
     put("상위 주소 비중과 HHI는 해당 FR의 L1 거래 입금 기준이다. 전체 대비 비중은 해당 FR에서 관측한 "
         "모든 거래의 직접 입금을 분모로 쓴다. 아래는 넓은 정의의 L1 거래가 있는 FR이다.\n")
