@@ -34,6 +34,25 @@ def utc():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def document_sql():
+    """Embed each submitted statement, including unsuccessful versions, without any headers."""
+    text = LEDGER.read_text()
+    title = "### G3 확장 Dune SQL 전문"
+    if title in text:
+        raise SystemExit("SQL already archived")
+    section = ["", title, "", "실행 요청의 sql 필드에 넣은 원문이다. 실행 등급은 위 요청별 원장에 기록했다.",
+               "실행 ID가 없는 A_small은 등급 제한으로 거절됐고 G1은 문법 오류로 실패했다. "
+               "G1a와 G2는 각각 기준선의 첫날과 나머지 기간을 가리킨다.", ""]
+    for path in sorted(SQL.glob("*.sql")):
+        sha = digest(path.read_bytes())
+        if sha not in text:
+            raise ValueError("No recorded submission for "+path.name)
+        section.extend(["<details>", "<summary>"+path.name+"</summary>", "",
+                        "```sql", path.read_text().rstrip("\n"), "```", "", "</details>", ""])
+    with LEDGER.open("a") as log:
+        log.write("\n".join(section))
+
+
 def request(path, label, body=None, info="—"):
     method = "GET" if body is None else "POST"
     token_path = Path.home()/".config/dune/api_key"
@@ -98,7 +117,7 @@ def usage():
         print("No billing period available")
     return obj
 
-def execute(name, resume=None):
+def execute(name, resume=None, reviewed_size=None):
     if not re.fullmatch("[A-H][a-z0-9_-]*",name):
         raise ValueError("invalid query name")
     sql = (SQL/f"{name}.sql").read_bytes()
@@ -134,7 +153,8 @@ def execute(name, resume=None):
             if isinstance(err,dict):
                 print(str(err.get("message",""))[:460])
             raise SystemExit("No complete result")
-        if n is None or size is None or size > 3000000 or (cost is not None and float(cost)>30):
+        reviewed = resume and reviewed_size is not None and size == reviewed_size
+        if n is None or size is None or (not reviewed and (size > 3000000 or (cost is not None and float(cost)>30))):
             raise SystemExit("Review metadata and credit usage before export")
         data, count = request(f"execution/{eid}/results/csv",f"[{name}.csv](derived/dune/{name}.csv)",
                               info=f"SQL {name} · {eid}")
@@ -150,10 +170,13 @@ def execute(name, resume=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action",help="usage or query name")
+    parser.add_argument("action",help="usage, document-sql or query name")
     parser.add_argument("--resume",help="previously submitted execution ID, no resubmission")
+    parser.add_argument("--reviewed-size",type=int,help="exact metadata byte count of a reviewed export on resume")
     args = parser.parse_args()
     if args.action == "usage":
         usage()
+    elif args.action == "document-sql":
+        document_sql()
     else:
-        execute(args.action,args.resume)
+        execute(args.action,args.resume,args.reviewed_size)
