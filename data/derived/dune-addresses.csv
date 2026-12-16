@@ -1,0 +1,32 @@
+address,creation_block,creation_tx,deployer,models,owner_key,max_update,at_event,operator
+0x149b41b1e4c00b5f9aa34b14fd9f84cfd2f014e5,21380506,0xa69fde73f9b2f1fa93a20e4b8dadf8ab73a8e0f0be6d84a99c2d6ce094497a73,0x4e1dcf7ad4e460cfd30791ccc4f9c8a4f820ec67,contracts|safe_ethereum,,2026-12-16 03:31:07.084 UTC,unconfirmed,Unknown
+0x22330d953ae5b6e67cb0251cb55fdaa0f6b00005,26479584,0x0d8ae4481ff23eb0140f8ef2681b6b27eac3812f7dff51b52449c01f7b5103a4,0x5a3717f2f06551b47788e4707a51775a87fbc3ae,average_trade_values|dex_aggregator_traders|flashloan_users|trader_age|trader_dex_diversity|trader_frequencies|trader_platforms,,2026-12-16 03:39:22.169 UTC,unconfirmed,Unknown
+0x22cb221cae98d6097082c80158b1472c45fed729,22575162,0x7abaef3c5d840f8000f195e22ce15b8a7c4e7e73d75cdb45f1dc4afb7a3e2460,0x485b9a41e8bf06e57bb64c6ba7cb04f9d53d2d76,,,,unconfirmed,Unknown
+0x3038400cb371731a6dc4882920c5a274cc9ba923,,,,,,,unconfirmed,Unknown
+0x41675c099f32341bf84bfc5382af534df5c7461a,17487000,0x8a72b65242de000b5fdf004fe8aea138d98e9a8ed9ade82d8fa7f0c0601786cf,0x914d7fec6aac8cd542e72bca78b30650d45643d7,contracts,gnosis_safe,2026-12-16 03:24:37.952 UTC,unconfirmed,Unknown
+0x4838b106fce9647bdf1e7877bf73ce8b0bad5f97,,,,average_trade_values|contract_deployers|dex_aggregator_traders|dex_traders|ens|miners|trader_age|trader_dex_diversity|trader_frequencies|trader_platforms,,2026-12-16 03:39:22.169 UTC,unconfirmed,Unknown
+0x68e856ba729ba60d71c615257d002d97678aa3c9,,,,,,,unconfirmed,Unknown
+0x6cdc112445e144c6e928d6eeecfd4fe00019e737,,,,,,,unconfirmed,Unknown
+0x6f113bd9dc35f85cc413b4fd8827629323d9bf44,,,,,,,unconfirmed,Unknown
+0x7e8f8451dab2c0170d93f95f544f00ed9f733523,,,,,,,unconfirmed,Unknown
+0x820732f80aa3c373c03d33e2db793d8576df9081,,,,,,,unconfirmed,Unknown
+0x889134f39133933c5545b758222004ea68876e70,,,,,,,unconfirmed,Unknown
+0x8d64d775efe48c75d5dff5b3e7f58c6f384a1e05,,,,,,,unconfirmed,Unknown
+0x8e9344c213307b50962b5e932c532f7362bb9ab2,,,,,,,unconfirmed,Unknown
+0x8eb0a0edd2414e10799fa34098304b41d56412b1,,,,,,,unconfirmed,Unknown
+0x900011855fd531eb109eb510ef57e75dfdd10c7e,,,,,,,unconfirmed,Unknown
+0x94002041773fa71b61f6b9fa35c3d5933ae7ccf8,,,,,,,unconfirmed,Unknown
+0x94b1f9f2666638da7440698d74f9d54e2683c5cf,,,,,,,unconfirmed,Unknown
+0x979159f671779a9be573c8a1217ddbe9990e24f9,,,,arbitrage_traders|average_trade_values|contract_deployers|dex_traders|trader_age|trader_dex_diversity|trader_frequencies|trader_platforms,,2026-12-16 03:39:22.169 UTC,unconfirmed,Unknown
+0xa2727530e267fee8b788ec897161fe45f2625c20,,,,,,,unconfirmed,Unknown
+0xabd200536588e5498236852bcdd06866f99ca990,,,,,,,unconfirmed,Unknown
+0xbef7b36845ca31045e86d0b46dbcac4e6752a9ce,,,,,,,unconfirmed,Unknown
+0xcea67d35f2d5361a73d2a02aa8c7a4eafb93dcb5,,,,,,,unconfirmed,Unknown
+0xcfc44b5908323e84f4fe234ebb96a283c44f1ee6,,,,,,,unconfirmed,Unknown
+0xd51ba7fd5f55d38990af073f0b3da74cbd9ab6ff,,,,,,,unconfirmed,Unknown
+0xdadb0d80178819f2319190d340ce9a924f783711,,,,average_trade_values|dex_traders|ens|miners|trader_age|trader_dex_diversity|trader_frequencies|trader_platforms,,2026-12-16 03:39:22.169 UTC,unconfirmed,Unknown
+0xe476367785bc9dcec25d415201e191d22f75f286,,,,,,,unconfirmed,Unknown
+0xf915f736054571a74c33c30688f361703d1be17b,,,,,,,unconfirmed,Unknown
+0xfeeeeee0e9c10f0484111144ba82788e0b550d91,26328360,0x80b7c6aaa1b7cc34b05dd9112c5854dbd596bf377aaaacfe11d17fe3d5aadec6,0x4e59b44847b379578588920ca78fbf26c0b4956c,,,,unconfirmed,Unknown
+0xfeeeeee44046c3f61a8cc081e0918ef0de0a7ffc,25682193,0xb748fbcfc02ab084f85dcad4501b1ba0f89214cacd776179e5e54dd28ee09e21,0x4e59b44847b379578588920ca78fbf26c0b4956c,,,,unconfirmed,Unknown
+0xfeeeeeeaea9b3ce71ce8a252aaa11d2dc439cc69,26328361,0x6ee8ded653563e5a7763530f1d8f5394675900b84f099a63d071ce311788d265,0x4e59b44847b379578588920ca78fbf26c0b4956c,,,,unconfirmed,Unknown

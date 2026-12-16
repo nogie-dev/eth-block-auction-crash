@@ -100,3 +100,17 @@ ext-figures:
 
 ext-figures-verify:
 	$(PYTHON) -m src.ext_figures --verify
+
+# Local reconciliation only. Never submit SQL during make or the test suite.
+.PHONY: ext-dune ext-dune-verify ext-dune-regression ext-dune-regression-verify
+ext-dune:
+	$(PYTHON) -m src.ext_dune_check
+
+ext-dune-verify:
+	$(PYTHON) -m src.ext_dune_check --verify
+
+ext-dune-regression:
+	$(PYTHON) -m src.ext_dune_regression
+
+ext-dune-regression-verify:
+	$(PYTHON) -m src.ext_dune_regression --verify
