@@ -62,3 +62,11 @@ ext-evidence:
 
 ext-evidence-verify:
 	$(PYTHON) -m src.ext_evidence --verify
+
+# Address-level tables and reports require only the tracked CSVs.
+.PHONY: ext-market ext-market-verify
+ext-market:
+	$(PYTHON) -m src.ext_market
+
+ext-market-verify:
+	$(PYTHON) -m src.ext_market --verify
