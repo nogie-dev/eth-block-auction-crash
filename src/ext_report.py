@@ -21,7 +21,7 @@ make ext-market-verify
 make check
 ```
 
-[거래 단위 근거](../data/derived/searcher-l1-txs.csv) · [Dune 조회 계획](searcher-dune-plan.md) · [정의](../docs/decisions.md)
+[거래 단위 근거](../data/derived/searcher-l1-txs.csv) · [Dune 대조 결과](searcher-dune-results.md) · [정의](../docs/decisions.md)
 """
 
 
@@ -156,7 +156,8 @@ def safe_section(doc, paths, coverage):
     put(f"**2025년** · [선행 표본](../prior-2025-1010/cohort100.csv) 중 실행 원본이 있는 "
         f"{len(old)-len(missing)}/{len(old)}블록의 수취 합계는 예비 203.46 ETH와 "
         f"{compare(Decimal(prior)/ETH, '203.46')}한다. {min(missing)}–{max(missing)}의 {len(missing)}개 블록은 "
-        "실행 원본이 없어 전체 합계는 미확정이다. 수취 후보가 있는 블록에서만 제안자 지급을 대조했다. "
+        "보관 실행 원본이 없어 [Dune A·B](searcher-dune-results.md)에서 별도로 보완했다. "
+        "표는 Xatu 보관 범위만 표시한다. 수취 후보가 있는 블록에서만 제안자 지급을 대조했다. "
         "양수 전달값이 확인되지 않는 블록의 지급 분류는 보류했다. 빈칸은 미관측 또는 미판정이고 0은 조사 범위 내 수취가 없는 경우다.\n")
     methods = {"call": "CALL", "suicide": "SELFDESTRUCT (Xatu `suicide`)"}
     table(doc, ["연도", "FR에서 출발한 경로", "최종 이체 유형", "건수"],

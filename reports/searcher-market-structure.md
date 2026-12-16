@@ -105,4 +105,4 @@ make ext-market-verify
 make check
 ```
 
-[거래 단위 근거](../data/derived/searcher-l1-txs.csv) · [Dune 조회 계획](searcher-dune-plan.md) · [정의](../docs/decisions.md)
+[거래 단위 근거](../data/derived/searcher-l1-txs.csv) · [Dune 대조 결과](searcher-dune-results.md) · [정의](../docs/decisions.md)

@@ -32,7 +32,7 @@ def report(days, ratios, pairs):
     put("**범위** · [기준점](../docs/g1-event-freeze.md) 2026-12-04 22:48:49 UTC 전후 10분과 60분, 직전 4주 같은 UTC 시각이다. "
         "슬롯 시작 시각을 쓰며 왼쪽 경계를 포함하고 오른쪽을 제외한다. 거래·이체·릴레이 기록은 관측값이다. "
         "분류·합계·비율·순위상관은 계산값이다. 자료는 [보관 Xatu 원본](../data/provenance.md)과 "
-        "[블록 표](../data/derived/block-metrics.csv)다. Dune 교차 검증은 대기 중이다.\n")
+        "[블록 표](../data/derived/block-metrics.csv)다. [Dune 검증](searcher-dune-results.md)에서 집중 구간의 Dep·P·V와 지정 Safe 경로를 대조했다.\n")
     put("## 합산 지급 비율과 Safe 민감도\n")
     put("블록 가치 V는 수수료 수취 주소(FR)의 직접 ETH 입금과 우선순위 수수료의 합이다. "
         "Pay는 전달값과 온체인 지급액이 일치하는 C1만 인정한다. Ref는 FR 총유출에서 Pay를 한 번 뺀 값이다. "
