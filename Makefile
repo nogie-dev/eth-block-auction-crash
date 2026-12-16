@@ -85,3 +85,10 @@ ext-outflows:
 
 ext-outflows-verify:
 	$(PYTHON) -m src.ext_outflows --verify
+
+.PHONY: ext-economics ext-economics-verify
+ext-economics:
+	$(PYTHON) -m src.ext_economics
+
+ext-economics-verify:
+	$(PYTHON) -m src.ext_economics --verify

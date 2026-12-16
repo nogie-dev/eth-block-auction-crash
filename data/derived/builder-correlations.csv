@@ -1,0 +1,9 @@
+when,x,y,observed,c1_pairs,spearman
+start,br_start_n_pk,gross_ratio,89,76,-0.1662903934157310496724784274
+start,br_start_n_pk,adjusted_ratio,89,76,-0.1736453539252641964498478642
+start,br_start_gap,gross_ratio,86,73,0.07151672220165370850302357152
+start,br_start_gap,adjusted_ratio,86,73,0.06000863877576206343329631001
+adopted,br_adopted_n_pk,gross_ratio,17,16,-0.4803717895398344275504965637
+adopted,br_adopted_n_pk,adjusted_ratio,17,16,-0.4803717895398344275504965637
+adopted,br_adopted_gap,gross_ratio,17,16,0.008823529411764705882352941176
+adopted,br_adopted_gap,adjusted_ratio,17,16,0.008823529411764705882352941176

@@ -34,7 +34,7 @@ def dec(x):
 
 
 def eth(wei):
-    return f"{Decimal(wei)/ETH:,.6f}"
+    return f"{Decimal(number(wei, 24))/ETH:,.6f}"
 
 
 def short(address):
