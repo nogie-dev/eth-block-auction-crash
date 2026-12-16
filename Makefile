@@ -54,3 +54,26 @@ g3-results:
 
 g3-results-verify:
 	$(PYTHON) -m src.g3_results --verify
+
+# G3 extension. Offline only. The evidence step reads the archived execution partitions.
+.PHONY: ext-evidence ext-evidence-verify
+ext-evidence:
+	$(PYTHON) -m src.ext_evidence
+
+ext-evidence-verify:
+	$(PYTHON) -m src.ext_evidence --verify
+
+# Address-level tables and reports require only the tracked CSVs.
+.PHONY: ext-market ext-market-verify
+ext-market:
+	$(PYTHON) -m src.ext_market
+
+ext-market-verify:
+	$(PYTHON) -m src.ext_market --verify
+
+.PHONY: ext-auction ext-auction-verify
+ext-auction:
+	$(PYTHON) -m src.ext_auction
+
+ext-auction-verify:
+	$(PYTHON) -m src.ext_auction --verify
