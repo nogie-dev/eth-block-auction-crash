@@ -77,3 +77,11 @@ ext-auction:
 
 ext-auction-verify:
 	$(PYTHON) -m src.ext_auction --verify
+
+# Offline attribution of the frozen FR outflows using transaction call trees.
+.PHONY: ext-outflows ext-outflows-verify
+ext-outflows:
+	$(PYTHON) -m src.ext_outflows
+
+ext-outflows-verify:
+	$(PYTHON) -m src.ext_outflows --verify
